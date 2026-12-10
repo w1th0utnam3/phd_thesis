@@ -1,0 +1,561 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Introduction – Beyond First-Order Approximations in Physical Simulations for Visual Computing</title><meta name="description" content="Introduction: why standard first-order methods limit physically-based animation, the research questions and contributions of the thesis, and the publications it is based on."><meta name="authors" content="Fabian Löschner"><style>/* Alignment */
+mtable.right-align mtd,
+mtable mtd.right-align,
+mtable.left-align mtd.right-align,
+mtable.aligned mtd:nth-child(odd) {
+  justify-items: end;
+  text-align: right;
+}
+mtable.cases mtd,
+mtable.left-align mtd,
+mtable mtd.left-align,
+mtable.aligned mtd:nth-child(even),
+math:is(:not([display])) > mtable.multiline-equation mtd {
+  justify-items: start;
+  text-align: left;
+}
+mtable.cases mtd,
+mtable.aligned mtd,
+mtable mtd.flushed,
+mtable mtd.left-flush {
+  padding-left: 0;
+}
+mtable.cases mtd,
+mtable.aligned mtd,
+mtable mtd.flushed,
+mtable mtd.right-flush {
+  padding-right: 0;
+}
+
+/* Tables */
+mtable {
+  math-style: inherit;
+}
+mtd {
+  math-depth: auto-add;
+  math-style: compact;
+  math-shift: compact;
+}
+
+/* Equations */
+mtable.multiline-equation mtd {
+  math-depth: inherit;
+  math-style: inherit;
+  math-shift: inherit;
+  padding: 0;
+}
+math > mtable.multiline-equation mtr:not(:last-child) mtd {
+  padding-bottom: 0.5em;
+}
+
+/* Fractions */
+mfrac {
+  padding-inline: 0;
+  margin-inline: 0.1em;
+}
+
+/* Accents */
+mover[accent="true" i] > :first-child {
+  font-feature-settings: "dtls";
+}
+mover.dotted[accent="true" i] > :first-child {
+  font-feature-settings: "dtls" 0;
+}
+
+/* Other rules for scriptlevel, displaystyle and math-shift */
+munder > :nth-child(2),
+munderover > :nth-child(2) {
+  math-shift: compact
+}
+munder[accentunder="true" i] > :not(:first-child),
+mover[accent="true" i] > :not(:first-child) {
+  math-depth: inherit;
+  math-style: inherit;
+  math-shift: inherit;
+}</style></head><body><link rel="stylesheet" href="assets/style.css"><script>(function () {
+  var root = document.documentElement;
+  var themeKey = "thesis-theme", sidebarKey = "thesis-sidebar";
+  var wide = window.matchMedia("(min-width: 75rem)");
+  function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+
+  var theme = load(themeKey);
+  if (theme) root.dataset.theme = theme;
+  window.toggleTheme = function () {
+    var dark = root.dataset.theme
+      ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    store(themeKey, root.dataset.theme);
+  };
+
+  function initialSidebar() {
+    return wide.matches && load(sidebarKey) !== "closed" ? "open" : "closed";
+  }
+  root.dataset.sidebar = initialSidebar();
+  window.toggleSidebar = function (open) {
+    if (typeof open !== "boolean") open = root.dataset.sidebar !== "open";
+    root.dataset.sidebar = open ? "open" : "closed";
+    if (wide.matches) store(sidebarKey, root.dataset.sidebar);
+  };
+  wide.addEventListener("change", function () { root.dataset.sidebar = initialSidebar(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !wide.matches) window.toggleSidebar(false);
+    // Left/right arrow keys: previous/next page (not in form fields or scrollable equations,
+    // tables and figures, where they scroll)
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.defaultPrevented &&
+        !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+        !(e.target.closest && e.target.closest("input, textarea, select, [contenteditable], .math-scroll, .frame, .eqrect"))) {
+      var link = document.querySelector(".bottom-nav ." + (e.key === "ArrowLeft" ? "prev" : "next") + " a");
+      if (link) window.location.href = link.href;
+    }
+  });
+
+  // Copies a text to the clipboard and briefly marks the element that was clicked
+  function copy(text, el) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(function () {
+      el.classList.add("copied");
+      window.setTimeout(function () { el.classList.remove("copied"); }, 1500);
+    }, function () {});
+  }
+  // Copy button of the citation on the start page
+  window.copyCitation = function (button) {
+    var code = button.parentNode.querySelector("pre");
+    if (code) copy(code.textContent, button);
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var sidebar = document.querySelector(".sidebar");
+    if (sidebar) {
+      // Expand and highlight the entry of the current page (links within a page start with "#")
+      var entries = sidebar.querySelectorAll("nav > ol > li");
+      for (var i = 0; i < entries.length; i++) {
+        var link = entries[i].querySelector("a");
+        if (link && link.getAttribute("href").charAt(0) === "#") {
+          entries[i].classList.add("current");
+          sidebar.scrollTop = Math.max(0, entries[i].offsetTop - 80);
+        }
+      }
+      // Close the overlay after following a link on narrow screens
+      sidebar.addEventListener("click", function (e) {
+        if (e.target.closest("a") && !wide.matches) window.toggleSidebar(false);
+      });
+    }
+    // Active section: the entry of the section that is currently read is highlighted in the
+    // sidebar (the last heading above the upper quarter of the window)
+    var spy = [];
+    var links = sidebar ? sidebar.querySelectorAll('li.current ol a[href^="#"]') : [];
+    for (var k = 0; k < links.length; k++) {
+      var target = document.getElementById(decodeURIComponent(links[k].getAttribute("href").slice(1)));
+      if (target) spy.push({ link: links[k], heading: target });
+    }
+    var active = null, pending = false;
+    function updateActive() {
+      pending = false;
+      var line = window.innerHeight * 0.25, found = null;
+      var atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      for (var m = 0; m < spy.length; m++) {
+        var top = spy[m].heading.getBoundingClientRect().top;
+        // At the end of the page, the last heading that is visible becomes active
+        if (top <= line || (atEnd && top < window.innerHeight)) found = spy[m];
+      }
+      if (found === active) return;
+      if (active) active.link.classList.remove("active");
+      active = found;
+      if (!active) return;
+      active.link.classList.add("active");
+      // Keep the entry visible in the sidebar
+      var sr = sidebar.getBoundingClientRect(), lr = active.link.getBoundingClientRect();
+      if (lr.top < sr.top + 40 || lr.bottom > sr.bottom - 40) {
+        sidebar.scrollTop += lr.top - sr.top - sr.height / 3;
+      }
+    }
+    if (spy.length) {
+      window.addEventListener("scroll", function () {
+        if (!pending) { pending = true; window.requestAnimationFrame(updateActive); }
+      }, { passive: true });
+      window.addEventListener("resize", updateActive);
+      updateActive();
+    }
+    // Section links: a "#" link after each heading (shown on hover) that links to the section
+    // and copies the address of the section
+    var headings = document.querySelectorAll("main h3[id], main h4[id], main h5[id], main h6[id]");
+    for (var j = 0; j < headings.length; j++) {
+      var anchor = document.createElement("a");
+      anchor.className = "heading-anchor";
+      anchor.href = "#" + headings[j].id;
+      anchor.setAttribute("aria-label", "Link to this section");
+      anchor.textContent = "#";
+      anchor.addEventListener("click", function () { copy(this.href, this); });
+      headings[j].appendChild(document.createTextNode(" "));
+      headings[j].appendChild(anchor);
+    }
+    // Enable transitions only after the initial state is rendered
+    window.requestAnimationFrame(function () { root.classList.add("js-ready"); });
+  });
+})();</script><script>(function () {
+  var spacing = {
+    "\u0300": "\u0060", "\u0301": "\u00B4", "\u0302": "\u02C6", "\u0303": "\u02DC",
+    "\u0304": "\u00AF", "\u0305": "\u203E", "\u0306": "\u02D8", "\u0307": "\u02D9",
+    "\u0308": "\u00A8", "\u030A": "\u02DA", "\u030B": "\u02DD", "\u030C": "\u02C7",
+    "\u20D7": "\u2192", "\u20D6": "\u2190", "\u20E1": "\u2194"
+  };
+  // Stretchy delimiters are stretched symmetrically around the math axis by default, which makes
+  // them much larger than in the PDF if the content extends mostly upwards (e.g. a square root).
+  // Without symmetric stretching, they only cover the content, as in Typst.
+  var fences = "()[]{}|\u2016\u27E8\u27E9\u2308\u2309\u230A\u230B";
+  function fixDelimiters(root) {
+    var ops = root.querySelectorAll("mo");
+    for (var i = 0; i < ops.length; i++) {
+      var op = ops[i], text = op.textContent;
+      if (text.length === 1 && fences.indexOf(text) >= 0 && op.getAttribute("stretchy") !== "false") {
+        op.setAttribute("symmetric", "false");
+      }
+    }
+  }
+  function fixAccents(root) {
+    if (!root || !root.querySelectorAll) root = document;
+    fixDelimiters(root);
+    var accents = root.querySelectorAll(
+      'mover[accent="true"] > mo:last-child, munder[accentunder="true"] > mo:last-child');
+    for (var i = 0; i < accents.length; i++) {
+      var text = accents[i].textContent;
+      if (spacing.hasOwnProperty(text)) accents[i].textContent = spacing[text];
+    }
+  }
+  // Also used for math that is added later (previews of equations from other pages)
+  window.fixMath = fixAccents;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fixAccents);
+  else fixAccents();
+})();</script><script>(function () {
+  // Stack of open cards: [{ link, card, pinned }], nested cards are opened from inside a card
+  var stack = [], hoverTimer = null, closeTimer = null;
+  var canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+  var NOTE = 'sup[role="doc-noteref"] a', CITE = 'a[role="doc-biblioref"]';
+  // References to equations, figures and tables (recognized by their text, e.g. "Equation (2.7)",
+  // "Figure 3.2" or just "(2.7)"; the target is checked as well)
+  var REF = 'a[href*="#"]', REF_TEXT = /^((Equations?|Eqs?\.|Figures?|Figs?\.|Tables?)\s|\([A-Z]?\d)/;
+  var DELAY = { note: 300, cite: 500, ref: 400 };
+  var currentPage = decodeURIComponent(location.pathname.split("/").pop() || "index.html");
+
+  // Element shown in the preview of a reference target: the equation (all lines of a multi-line
+  // equation), figure or table
+  function previewOf(el) {
+    if (!el) return null;
+    if (el.matches(".equation-number") && el.closest(".eqgrid-scroll")) return el.closest(".eqgrid-scroll");
+    if (el.matches(".equation, figure")) return el;
+    return null;
+  }
+
+  // Pages loaded for previews of references to other pages (url -> promise of the document)
+  var pages = {};
+  function loadPage(url) {
+    if (!pages[url]) {
+      pages[url] = fetch(url).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.text();
+      }).then(function (text) { return new DOMParser().parseFromString(text, "text/html"); });
+    }
+    return pages[url];
+  }
+
+  // Returns the kind of a reference link and the element with the content to show, or null
+  function targetFor(link) {
+    var href = link.getAttribute("href") || "";
+    if (!link.matches(NOTE + ", " + CITE)) {
+      // Reference to an equation, figure or table, on this page or another one
+      if (!REF_TEXT.test(link.textContent.trim()) || link.closest(".sidebar, .toc, nav")) return null;
+      var hash = href.indexOf("#"), page = decodeURIComponent(href.slice(0, hash)), id = decodeURIComponent(href.slice(hash + 1));
+      if (!page || page === currentPage) {
+        var shown = previewOf(document.getElementById(id));
+        return shown ? { kind: "ref", el: shown, id: id } : null;
+      }
+      // Other pages can only be loaded from a web server (not from files opened directly)
+      return location.protocol === "file:" ? null : { kind: "ref", page: page, id: id };
+    }
+    if (link.closest('.cite-card, .cite-entries, [role="doc-bibliography"]')) return null;
+    var local = href.charAt(0) === "#" ? document.getElementById(decodeURIComponent(href.slice(1))) : null;
+    if (link.matches(NOTE)) {
+      return local && local.closest('[role="doc-endnotes"]') ? { kind: "note", el: local } : null;
+    }
+    var entries = document.querySelectorAll('.cite-entries a[role="doc-biblioref"]');
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].getAttribute("href") === href) return { kind: "cite", el: entries[i].closest(".cite-entry") };
+    }
+    // Single-file export: the bibliography is on the same page
+    return local && local.closest('[role="doc-bibliography"]') ? { kind: "cite", el: local } : null;
+  }
+
+  function referenceAt(node) {
+    var link = node && node.closest ? node.closest(NOTE + ", " + CITE + ", " + REF) : null;
+    return link && targetFor(link) ? link : null;
+  }
+
+  // Index of the open card that contains the node (-1: page content)
+  function levelOf(node) {
+    for (var i = stack.length - 1; i >= 0; i--) if (stack[i].card.contains(node)) return i;
+    return -1;
+  }
+
+  function indexOfLink(link) {
+    for (var i = 0; i < stack.length; i++) if (stack[i].link === link) return i;
+    return -1;
+  }
+
+  // Fills the body of a reference card with a copy of the target (from this or another page)
+  function fillRef(body, link, target, el) {
+    var clone = document.importNode(el, true);
+    // Highlight the number of the referenced line of a multi-line equation
+    var number = clone.querySelector('[id="' + target.id.replace(/"/g, '\\"') + '"]');
+    if (number && number.matches(".equation-number") && clone !== number) number.classList.add("ref-target");
+    var withId = clone.querySelectorAll("[id]");
+    for (var i = 0; i < withId.length; i++) withId[i].removeAttribute("id");
+    clone.removeAttribute("id");
+    body.textContent = "";
+    body.appendChild(clone);
+    if (window.fixMath) window.fixMath(clone);
+    var more = document.createElement("p");
+    more.className = "fn-more";
+    var a = document.createElement("a");
+    a.href = link.getAttribute("href");
+    a.textContent = "Go to " + link.textContent.trim() + " →";
+    more.appendChild(a);
+    body.appendChild(more);
+  }
+
+  function buildRef(link, target) {
+    var el = document.createElement("div");
+    el.className = "fn-card ref-card";
+    el.setAttribute("role", "note");
+    el.setAttribute("aria-label", "Preview of " + link.textContent.trim());
+    var arrow = document.createElement("div");
+    arrow.className = "fn-arrow";
+    var body = document.createElement("div");
+    body.className = "fn-body";
+    el.appendChild(arrow);
+    el.appendChild(body);
+    el.addEventListener("mouseenter", function () { clearTimeout(closeTimer); });
+    el.addEventListener("mouseleave", scheduleClose);
+    if (target.el) {
+      fillRef(body, link, target, target.el);
+    } else {
+      body.innerHTML = '<p class="fn-loading">Loading preview …</p>';
+      loadPage(target.page).then(function (doc) {
+        var shown = previewOf(doc.getElementById(target.id));
+        if (!shown) throw new Error("not found");
+        fillRef(body, link, target, shown);
+      }).catch(function () {
+        body.innerHTML = '<p class="fn-loading">No preview available.</p>';
+      }).then(function () {
+        // Lay out the card again if it is still open
+        for (var i = 0; i < stack.length; i++) if (stack[i].card === el) layout(stack[i]);
+      });
+    }
+    return el;
+  }
+
+  function build(link, target) {
+    if (target.kind === "ref") return buildRef(link, target);
+    var el = document.createElement("div");
+    el.className = "fn-card " + (target.kind === "note" ? "note-card" : "cite-card");
+    el.setAttribute("role", "note");
+    el.setAttribute("aria-label", target.kind === "note" ? "Footnote " + link.textContent : "Reference");
+    var arrow = document.createElement("div");
+    arrow.className = "fn-arrow";
+    var body = document.createElement("div");
+    body.className = "fn-body";
+    var clone = target.el.cloneNode(true);
+    var back = clone.querySelector('[role="doc-backlink"]');
+    if (back) back.remove();
+    var withId = clone.querySelectorAll("[id]");
+    for (var i = 0; i < withId.length; i++) withId[i].removeAttribute("id");
+    if (target.kind === "cite") {
+      // The embedded entry is wrapped in a link to the bibliography: only keep its content
+      var wrappers = clone.querySelectorAll(CITE);
+      for (var j = 0; j < wrappers.length; j++) wrappers[j].replaceWith.apply(wrappers[j], Array.prototype.slice.call(wrappers[j].childNodes));
+    }
+    while (clone.firstChild) body.appendChild(clone.firstChild);
+    while (body.firstChild && body.firstChild.nodeType === 3 && !body.firstChild.textContent.trim()) body.firstChild.remove();
+    if (target.kind === "note") {
+      // Put the number at the start of the first paragraph (notes with equations consist of paragraphs)
+      var num = document.createElement("span");
+      num.className = "fn-num";
+      num.textContent = link.textContent;
+      var first = body.firstChild;
+      if (first && first.nodeType === 1 && first.tagName === "P") first.prepend(num);
+      else body.prepend(num);
+    } else {
+      var entry = document.createElement("p");
+      while (body.firstChild) entry.appendChild(body.firstChild);
+      body.appendChild(entry);
+      var more = document.createElement("p");
+      more.className = "fn-more";
+      var a = document.createElement("a");
+      a.href = link.getAttribute("href");
+      a.textContent = "Show in bibliography →";
+      more.appendChild(a);
+      body.appendChild(more);
+    }
+    el.appendChild(arrow);
+    el.appendChild(body);
+    el.addEventListener("mouseenter", function () { clearTimeout(closeTimer); });
+    el.addEventListener("mouseleave", scheduleClose);
+    return el;
+  }
+
+  // Positions a card below the line of its reference (or above if there is no space below).
+  function position(item, depth) {
+    var card = item.card, link = item.link;
+    var anchor = link.closest("sup") || link;
+    // Zero-width marker after the reference to find the baseline of the line. For citations
+    // that wrap across lines, the last line is used.
+    var marker = document.createElement("span");
+    marker.style.cssText = "display:inline-block;width:0;height:1em;vertical-align:baseline";
+    anchor.after(marker);
+    var base = marker.getBoundingClientRect().bottom;
+    var em = parseFloat(getComputedStyle(marker).fontSize);
+    marker.remove();
+    var rects = link.getClientRects();
+    var ref = rects.length ? rects[rects.length - 1] : link.getBoundingClientRect();
+    var left, width;
+    if (depth === 0) {
+      // Slightly narrower than the text column (5%) and centered on it
+      var main = link.closest("main") || document.querySelector("main") || document.body;
+      var mr = main.getBoundingClientRect(), ms = getComputedStyle(main);
+      var column = mr.width - parseFloat(ms.paddingLeft) - parseFloat(ms.paddingRight);
+      width = 0.95 * column;
+      left = mr.left + parseFloat(ms.paddingLeft) + (column - width) / 2;
+    } else {
+      // Nested cards are slightly narrower than the card they are opened from
+      var pr = stack[depth - 1].card.getBoundingClientRect();
+      width = 0.92 * pr.width;
+      left = pr.left + (pr.width - width) / 2;
+    }
+    card.style.left = (left + window.scrollX) + "px";
+    card.style.width = width + "px";
+    card.style.zIndex = 12 + depth;
+    var height = card.offsetHeight, gap = 0.55 * em;
+    var below = base + 0.3 * em + gap, above = base - 1.05 * em - gap;
+    var flip = below + height > window.innerHeight - 8 && above - height > 8;
+    card.classList.toggle("above", flip);
+    card.style.top = ((flip ? above - height : below) + window.scrollY) + "px";
+    var x = Math.min(Math.max(ref.left + ref.width / 2 - left, 14), width - 14);
+    card.querySelector(".fn-arrow").style.left = (x - 6) + "px";
+  }
+
+  // Scales down the images of a figure in a preview card that would be taller than about half
+  // of the window (the caption keeps its size)
+  function fitFigures(card) {
+    var figure = card.querySelector(".fn-body > figure");
+    if (!figure) return;
+    var media = Array.prototype.filter.call(figure.children, function (c) { return c.tagName !== "FIGCAPTION"; });
+    var height = 0;
+    media.forEach(function (m) { m.style.zoom = ""; height += m.getBoundingClientRect().height; });
+    var max = Math.max(160, 0.45 * window.innerHeight);
+    if (height > max) media.forEach(function (m) { m.style.zoom = max / height; });
+  }
+
+  // Fits the figures of a card and positions it, again when its images are loaded
+  function layout(item) {
+    fitFigures(item.card);
+    position(item, stack.indexOf(item));
+    var images = item.card.querySelectorAll("img");
+    for (var i = 0; i < images.length; i++) {
+      if (images[i].complete) continue;
+      images[i].addEventListener("load", function () {
+        if (stack.indexOf(item) >= 0) { fitFigures(item.card); position(item, stack.indexOf(item)); }
+      });
+    }
+  }
+
+  function positionAll() {
+    for (var i = 0; i < stack.length; i++) position(stack[i], i);
+  }
+
+  function open(link, pin) {
+    var target = targetFor(link);
+    if (!target) return;
+    clearTimeout(closeTimer);
+    var existing = indexOfLink(link);
+    if (existing >= 0) { stack[existing].pinned = stack[existing].pinned || pin; return; }
+    var parent = levelOf(link);
+    closeFrom(parent + 1);
+    // Opening a nested card keeps the cards it is opened from
+    for (var i = 0; i <= parent; i++) stack[i].pinned = true;
+    var item = { link: link, card: build(link, target), pinned: pin };
+    stack.push(item);
+    document.body.appendChild(item.card);
+    link.classList.add("fn-active");
+    link.setAttribute("aria-expanded", "true");
+    layout(item);
+  }
+
+  // Closes the card at the given index and all cards opened from it
+  function closeFrom(index) {
+    clearTimeout(hoverTimer);
+    clearTimeout(closeTimer);
+    while (stack.length > Math.max(index, 0)) {
+      var item = stack.pop();
+      item.card.remove();
+      item.link.classList.remove("fn-active");
+      item.link.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function scheduleClose() {
+    clearTimeout(hoverTimer);
+    if (!stack.length || stack[0].pinned) return;
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () { if (stack.length && !stack[0].pinned) closeFrom(0); }, 250);
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var link = referenceAt(e.target);
+    if (!link) return;
+    // With a mouse, references to equations and figures in the text are followed (they are
+    // previewed on hover), on touch screens the first tap shows the preview
+    if (canHover.matches && targetFor(link).kind === "ref" && levelOf(link) < 0) { closeFrom(0); return; }
+    e.preventDefault();
+    var index = indexOfLink(link);
+    if (index >= 0 && stack[index].pinned) closeFrom(index);
+    else open(link, true);
+  });
+  document.addEventListener("mouseover", function (e) {
+    if (!canHover.matches) return;
+    var link = referenceAt(e.target);
+    // Hover previews only for references in the text (nested cards open on click)
+    if (!link || link.contains(e.relatedTarget) || levelOf(link) >= 0) return;
+    clearTimeout(closeTimer);
+    if (indexOfLink(link) >= 0) return;
+    // Do not replace a pinned card by hovering over another reference
+    if (stack.length && stack[0].pinned) return;
+    clearTimeout(hoverTimer);
+    var kind = targetFor(link).kind;
+    hoverTimer = setTimeout(function () { open(link, false); }, DELAY[kind]);
+  });
+  document.addEventListener("mouseout", function (e) {
+    var link = referenceAt(e.target);
+    if (link && !link.contains(e.relatedTarget) && levelOf(link) < 0) scheduleClose();
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!stack.length) return;
+    // Keep the cards up to the innermost one that contains the target (or whose reference it is)
+    var keep = -1;
+    for (var i = 0; i < stack.length; i++) {
+      if (stack[i].card.contains(e.target) || stack[i].link.contains(e.target)) keep = i;
+    }
+    closeFrom(keep + 1);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && stack.length) {
+      var link = stack[stack.length - 1].link;
+      closeFrom(stack.length - 1);
+      link.focus();
+    }
+  });
+  window.addEventListener("resize", positionAll);
+  // The layout changes when the sidebar is opened or closed
+  if (window.ResizeObserver) new ResizeObserver(positionAll).observe(document.body);
+})();</script><aside class="sidebar" aria-label="Table of contents"><div class="sidebar-title">Contents</div><div class="sidebar-home"><a href="index.html">Title Page &amp; Abstract</a></div><nav role="doc-toc"><ol style="list-style-type: none"><li><a href="notation.html#loc-1">Notation</a></li><li><div><a href="#loc-1"><span class="prefix">1</span> Introduction</a></div><ol style="list-style-type: none"><li><a href="#loc-4"><span class="prefix">1.1</span> Contributions</a></li><li><div><a href="#loc-5"><span class="prefix">1.2</span> List of Publications</a></div><ol style="list-style-type: none"><li><a href="#loc-6"><span class="prefix">1.2.1</span> Core Publications</a></li><li><a href="#loc-7"><span class="prefix">1.2.2</span> Additional Publications</a></li></ol></li><li><a href="#loc-8"><span class="prefix">1.3</span> Outline</a></li></ol></li><li><div><a href="ch-foundations.html#loc-1"><span class="prefix">2</span> Foundations of Elastodynamic Simulation for Computer Animation</a></div><ol style="list-style-type: none"><li><div><a href="ch-foundations.html#loc-2"><span class="prefix">2.1</span> Continuum Mechanics and Kinematic Relations</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-3"><span class="prefix">2.1.1</span> Kinematic Relations</a></li><li><a href="ch-foundations.html#loc-8"><span class="prefix">2.1.2</span> Eulerian and Lagrangian Perspectives</a></li></ol></li><li><div><a href="ch-foundations.html#loc-12"><span class="prefix">2.2</span> Governing Equations</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-15"><span class="prefix">2.2.1</span> Balance of Mass</a></li><li><a href="ch-foundations.html#loc-19"><span class="prefix">2.2.2</span> Balance of Momentum</a></li><li><a href="ch-foundations.html#loc-26"><span class="prefix">2.2.3</span> Problem Formulation and Boundary Conditions</a></li></ol></li><li><div><a href="ch-foundations.html#loc-28"><span class="prefix">2.3</span> Constitutive Models</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-29"><span class="prefix">2.3.1</span> Strain Measures</a></li><li><a href="ch-foundations.html#loc-32"><span class="prefix">2.3.2</span> Material Models</a></li></ol></li><li><div><a href="ch-foundations.html#loc-34"><span class="prefix">2.4</span> Spatial Discretization: The Finite Element Method</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-36"><span class="prefix">2.4.1</span> Weak Form of the Momentum Equation</a></li><li><a href="ch-foundations.html#loc-42"><span class="prefix">2.4.2</span> Discretizing the Weak Form</a></li><li><a href="ch-foundations.html#loc-48"><span class="prefix">2.4.3</span> Assembling the Global System with FEM</a></li><li><a href="ch-foundations.html#loc-51"><span class="prefix">2.4.4</span> Stiffness Matrix</a></li><li><a href="ch-foundations.html#loc-54"><span class="prefix">2.4.5</span> Efficient Evaluation of Element Hessians</a></li></ol></li><li><a href="ch-foundations.html#loc-62"><span class="prefix">2.5</span> Temporal Discretization: Backward Euler</a></li><li><div><a href="ch-foundations.html#loc-67"><span class="prefix">2.6</span> Energy-Based Modeling</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-69"><span class="prefix">2.6.1</span> Incremental Potential of Backward Euler</a></li><li><a href="ch-foundations.html#loc-72"><span class="prefix">2.6.2</span> Solving the Minimization Problem</a></li></ol></li><li><a href="ch-foundations.html#loc-74"><span class="prefix">2.7</span> Summary</a></li></ol></li><li><div><a href="ch-rotations.html#loc-1"><span class="prefix">3</span> Three-Dimensional Rotations: Representations and Averaging</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-2"><span class="prefix">3.1</span> Geometric Structure of Rotations</a></li><li><a href="ch-rotations.html#loc-3"><span class="prefix">3.2</span> Rotation Vectors</a></li><li><div><a href="ch-rotations.html#loc-5"><span class="prefix">3.3</span> The Exponential and Logarithm Maps</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-7"><span class="prefix">3.3.1</span> The SO(3) Logarithm</a></li></ol></li><li><a href="ch-rotations.html#loc-9"><span class="prefix">3.4</span> Angular Velocities</a></li><li><div><a href="ch-rotations.html#loc-13"><span class="prefix">3.5</span> Interpolation on SO(3)</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-14"><span class="prefix">3.5.1</span> Log-Matrix Blending</a></li><li><a href="ch-rotations.html#loc-15"><span class="prefix">3.5.2</span> Corotated Blending</a></li><li><a href="ch-rotations.html#loc-17"><span class="prefix">3.5.3</span> Riemannian Center of Mass</a></li></ol></li><li><div><a href="ch-rotations.html#loc-22"><span class="prefix">3.6</span> Unit Quaternions</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-25"><span class="prefix">3.6.1</span> Quaternion Exponential and Logarithm</a></li><li><a href="ch-rotations.html#loc-28"><span class="prefix">3.6.2</span> Interpolation with Quaternions</a></li></ol></li><li><div><a href="ch-rotations.html#loc-31"><span class="prefix">3.7</span> Comparing Methods for Averaging Rotations</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-33"><span class="prefix">3.7.1</span> Experiment Setup</a></li><li><a href="ch-rotations.html#loc-36"><span class="prefix">3.7.2</span> Results and Discussion</a></li><li><a href="ch-rotations.html#loc-41"><span class="prefix">3.7.3</span> Interpolation of Incremental Rotations</a></li></ol></li><li><a href="ch-rotations.html#loc-51"><span class="prefix">3.8</span> Summary</a></li></ol></li><li><div><a href="ch-higher-order.html#loc-1"><span class="prefix">4</span> Higher-Order Time Integration for Deformable Solids</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-3"><span class="prefix">4.1</span> Related Work</a></li><li><div><a href="ch-higher-order.html#loc-4"><span class="prefix">4.2</span> Runge–Kutta Methods</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-5"><span class="prefix">4.2.1</span> Dynamical Systems for Deformable Solids</a></li><li><a href="ch-higher-order.html#loc-7"><span class="prefix">4.2.2</span> Stability Concepts</a></li><li><a href="ch-higher-order.html#loc-9"><span class="prefix">4.2.3</span> Backward Euler</a></li><li><a href="ch-higher-order.html#loc-12"><span class="prefix">4.2.4</span> General Runge–Kutta Methods</a></li><li><a href="ch-higher-order.html#loc-14"><span class="prefix">4.2.5</span> Stability of Runge–Kutta Methods</a></li><li><a href="ch-higher-order.html#loc-16"><span class="prefix">4.2.6</span> Diagonally Implicit Runge–Kutta Methods</a></li><li><a href="ch-higher-order.html#loc-20"><span class="prefix">4.2.7</span> Rosenbrock Methods</a></li></ol></li><li><div><a href="ch-higher-order.html#loc-21"><span class="prefix">4.3</span> Contact Model</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-27"><span class="prefix">4.3.1</span> Scaling</a></li><li><a href="ch-higher-order.html#loc-29"><span class="prefix">4.3.2</span> Implementation Details</a></li></ol></li><li><div><a href="ch-higher-order.html#loc-30"><span class="prefix">4.4</span> Evaluation</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-33"><span class="prefix">4.4.1</span> DIRK Methods</a></li><li><a href="ch-higher-order.html#loc-37"><span class="prefix">4.4.2</span> Rosenbrock Methods</a></li><li><a href="ch-higher-order.html#loc-38"><span class="prefix">4.4.3</span> Energy Conservation of a Double-Clamped Beam</a></li><li><a href="ch-higher-order.html#loc-44"><span class="prefix">4.4.4</span> Qualitative Experiments Without Contacts</a></li><li><a href="ch-higher-order.html#loc-48"><span class="prefix">4.4.5</span> Evaluation of the Contact Model</a></li><li><a href="ch-higher-order.html#loc-50"><span class="prefix">4.4.6</span> Complex Scenes</a></li></ol></li><li><a href="ch-higher-order.html#loc-52"><span class="prefix">4.5</span> Discussion</a></li></ol></li><li><div><a href="ch-micropolar.html#loc-1"><span class="prefix">5</span> Micropolar Elasticity in Physically-Based Animation</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-3"><span class="prefix">5.1</span> Related Work</a></li><li><div><a href="ch-micropolar.html#loc-4"><span class="prefix">5.2</span> A Micropolar Material Model</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-5"><span class="prefix">5.2.1</span> Micropolar Continua</a></li><li><a href="ch-micropolar.html#loc-7"><span class="prefix">5.2.2</span> Kinematic Relations</a></li><li><a href="ch-micropolar.html#loc-10"><span class="prefix">5.2.3</span> Equations of Motion</a></li><li><a href="ch-micropolar.html#loc-15"><span class="prefix">5.2.4</span> Constitutive Laws</a></li></ol></li><li><div><a href="ch-micropolar.html#loc-23"><span class="prefix">5.3</span> Discretization</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-24"><span class="prefix">5.3.1</span> Incremental Potential Formulation</a></li><li><a href="ch-micropolar.html#loc-26"><span class="prefix">5.3.2</span> FEM Discretization</a></li></ol></li><li><div><a href="ch-micropolar.html#loc-36"><span class="prefix">5.4</span> Results</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-40"><span class="prefix">5.4.1</span> Validation of our Discretization</a></li><li><a href="ch-micropolar.html#loc-43"><span class="prefix">5.4.2</span> Bending and Torsion Stiffness</a></li><li><a href="ch-micropolar.html#loc-46"><span class="prefix">5.4.3</span> Rest Curvature Experiments</a></li><li><a href="ch-micropolar.html#loc-49"><span class="prefix">5.4.4</span> Two-Dimensional Planar Shell Model</a></li></ol></li><li><a href="ch-micropolar.html#loc-51"><span class="prefix">5.5</span> Discussion</a></li></ol></li><li><div><a href="ch-micropolar-shells.html#loc-1"><span class="prefix">6</span> Curved Three-Director Cosserat Shells with Strong Coupling</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-5"><span class="prefix">6.1</span> Related Work</a></li><li><div><a href="ch-micropolar-shells.html#loc-7"><span class="prefix">6.2</span> Cosserat Shells: Kinematics &amp; Constitutive Model</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-8"><span class="prefix">6.2.1</span> Kinematic Relations</a></li><li><a href="ch-micropolar-shells.html#loc-11"><span class="prefix">6.2.2</span> Constitutive Model</a></li></ol></li><li><div><a href="ch-micropolar-shells.html#loc-15"><span class="prefix">6.3</span> Problem Formulation and Discretization</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-16"><span class="prefix">6.3.1</span> Incremental Potential Formulation</a></li><li><a href="ch-micropolar-shells.html#loc-18"><span class="prefix">6.3.2</span> Finite Element Discretization</a></li></ol></li><li><div><a href="ch-micropolar-shells.html#loc-23"><span class="prefix">6.4</span> Evaluation</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-28"><span class="prefix">6.4.1</span> Validation: Discretization and Locking</a></li><li><a href="ch-micropolar-shells.html#loc-30"><span class="prefix">6.4.2</span> Consistency with Other Models</a></li><li><a href="ch-micropolar-shells.html#loc-34"><span class="prefix">6.4.3</span> Controlled Deformation</a></li><li><a href="ch-micropolar-shells.html#loc-39"><span class="prefix">6.4.4</span> Dynamic Effects</a></li></ol></li><li><a href="ch-micropolar-shells.html#loc-42"><span class="prefix">6.5</span> Discussion</a></li></ol></li><li><div><a href="ch-conclusion.html#loc-1"><span class="prefix">7</span> Concluding Remarks</a></div><ol style="list-style-type: none"><li><a href="ch-conclusion.html#loc-2"><span class="prefix">7.1</span> Conclusion</a></li><li><a href="ch-conclusion.html#loc-3"><span class="prefix">7.2</span> Outlook</a></li></ol></li><li><div><a href="ap-higher-order.html#loc-1"><span class="prefix">A1</span> Appendix: Higher-Order Time Integration for Deformable Solids</a></div><ol style="list-style-type: none"><li><div><a href="ap-higher-order.html#loc-2"><span class="prefix">A1.1</span> Coefficients of DIRK Methods</a></div><ol style="list-style-type: none"><li><a href="ap-higher-order.html#loc-3"><span class="prefix">A1.1.1</span> SDIRK2 and SDIRK3</a></li><li><a href="ap-higher-order.html#loc-4"><span class="prefix">A1.1.2</span> The TR-BDF2 EDIRK Family</a></li><li><a href="ap-higher-order.html#loc-5"><span class="prefix">A1.1.3</span> SDIRK-NCS23 and SDIRK-NC34</a></li><li><a href="ap-higher-order.html#loc-6"><span class="prefix">A1.1.4</span> SDIRK(3,3,4,5) and SDIRK(4,3,4,7)</a></li><li><a href="ap-higher-order.html#loc-7"><span class="prefix">A1.1.5</span> LDDDIRK22 and LDDDIRK44</a></li><li><a href="ap-higher-order.html#loc-8"><span class="prefix">A1.1.6</span> SDIRK4 and ESDIRK4(3)5L[2]SA</a></li></ol></li><li><div><a href="ap-higher-order.html#loc-9"><span class="prefix">A1.2</span> Coefficients of Rosenbrock Methods</a></div><ol style="list-style-type: none"><li><a href="ap-higher-order.html#loc-10"><span class="prefix">A1.2.1</span> ROS3PL</a></li><li><a href="ap-higher-order.html#loc-11"><span class="prefix">A1.2.2</span> ROS3PRL2</a></li></ol></li><li><a href="ap-higher-order.html#loc-12"><span class="prefix">A1.3</span> Additional Results for the Double-Clamped Beam</a></li></ol></li><li><div><a href="ap-micropolar-shells.html#loc-1"><span class="prefix">A2</span> Appendix: Curved Three-Director Cosserat Shells with Strong Coupling</a></div><ol style="list-style-type: none"><li><a href="ap-micropolar-shells.html#loc-2"><span class="prefix">A2.1</span> Full Cosserat Model for Curved Shells</a></li><li><a href="ap-micropolar-shells.html#loc-3"><span class="prefix">A2.2</span> Surface Curvature</a></li><li><a href="ap-micropolar-shells.html#loc-4"><span class="prefix">A2.3</span> Element Basis Functions and Quadrature</a></li><li><a href="ap-micropolar-shells.html#loc-5"><span class="prefix">A2.4</span> Timings</a></li></ol></li><li><a href="bibliography.html#loc-1">Bibliography</a></li></ol></nav></aside><div class="sidebar-backdrop" onclick="toggleSidebar(false)"></div><div class="site-header"><button class="icon-button sidebar-toggle" type="button" onclick="toggleSidebar()" title="Show or hide the table of contents" aria-label="Show or hide the table of contents"></button><a class="site-title" href="index.html">Beyond First-Order Approximations in Physical Simulations for Visual Computing</a><button class="icon-button theme-toggle" type="button" onclick="toggleTheme()" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button><nav class="top-nav"><span class="prev"><a href="notation.html"><span class="nav-dir">Previous</span><span class="nav-title">Notation</span></a></span><span class="home"><a href="index.html">Contents</a></span><span class="next"><a href="ch-foundations.html"><span class="nav-dir">Next</span><span class="nav-title">Foundations of Elastodynamic Simulation for Computer Animation</span></a></span></nav></div><main class="page-chapter"><h2 id="loc-1">1 Introduction</h2><p>Much of what feels “natural” to us is grounded in the laws of physics. From the subtle wrinkling of a cotton shirt to the energetic bounce of a rubber ball, our intuition for the physical world is shaped by constant interaction with deformable objects. We effortlessly predict how they bend, stretch, and twist, and are immediately sensitive to motion that defies these expectations. Replicating this physical richness within a digital environment has transformed physically-based animation from a niche research topic into a fundamental pillar of modern entertainment and industry. Today, it powers spectacular visual effects in movies, creates immersive interactive environments in video games, enables realistic training scenarios in virtual reality, and supports virtual prototyping in product design. Physics simulation provides the foundation for these virtual worlds, transforming static geometry into dynamic, reactive shapes that behave in a way we perceive as authentic.</p><p>The requirements for simulation in computer graphics, however, differ significantly from those in traditional engineering. Rather than the highest possible numerical precision, computer graphics often prioritizes visual plausibility, robustness, and controllability. A simulation must not only look real but also remain stable under unpredictable user interactions and allow artists to direct the physical behavior to match a creative vision. To achieve these goals, the field has largely moved from simple mass-spring systems to continuum models, discretized with techniques such as the Finite Element Method (FEM), which yield physically grounded behavior that converges under mesh refinement. In practice, most simulations of deformable solids in physically-based animation rely on a “safe” set of tools: linear finite elements for spatial discretization, standard hyperelastic models like Neo-Hookean elasticity, and Backward Euler for time integration.</p><p>While these choices provide a reliable baseline, they impose a ceiling on the quality and expressiveness of simulations. In the temporal domain, Backward Euler is favored for its unconditional stability, allowing large time steps without the simulation “exploding”. Stability, however, does not imply accuracy: Backward Euler is only first-order accurate, and its error shows up as numerical damping that affects not only spurious, unresolved high-frequency modes but also the visually relevant motion, making simulations appear viscous or less lively. Because this error decreases only linearly with the time step size, achieving vivid, energetic dynamics requires much smaller time steps, which quickly becomes prohibitively expensive. This leaves a significant gap between methods that are stable enough for graphics production and methods that are accurate enough to preserve the energy and detail visible in the final animation.</p><figure id="loc-2" class="figure-image"><div class="grid" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"><div class="grid-cell"><div class="box fixed-height" style="width: 100%; aspect-ratio: 138.399 / 90; overflow: hidden; "><div class="trimmed-image expand-width" style="aspect-ratio: 1073.28 / 829.44"><img src="assets/images/tennis.jpg" alt loading="lazy" style="width: 116.2791%; margin-left: -8.1395%; margin-top: -3.22%"></div></div></div><div class="grid-cell"><div class="box fixed-height" style="width: 100%; aspect-ratio: 138.399 / 90; overflow: hidden; "><div class="trimmed-image expand-width" style="aspect-ratio: 436.8 / 361.5"><img src="assets/images/rope.jpg" alt loading="lazy" style="width: 166.6667%; margin-left: -41.6667%; margin-top: -16.5522%"></div></div></div><div class="grid-cell"><div class="box fixed-height" style="width: 100%; aspect-ratio: 138.399 / 90; overflow: hidden; "><div class="trimmed-image expand-width" style="aspect-ratio: 1920 / 1280"><img src="assets/images/leaf.jpg" alt loading="lazy" style="width: 100%; margin-left: 0%; margin-top: 0%"></div></div></div></div><figcaption><span class="figure-label">Figure 1.1:</span> Real-world phenomena motivating the research in this thesis. <strong>Left:</strong> The high-speed impact of a tennis ball involves energetic, high-frequency deformations whose preservation requires higher-order time integration (<a href="ch-higher-order.html#loc-1">Chapter 4</a>). <strong>Center:</strong> A thick twisted rope exhibits resistance to bending and torsion independent of its bulk stretch, a behavior naturally captured by micropolar elasticity (<a href="ch-micropolar.html#loc-1">Chapter 5</a>). <strong>Right:</strong> A dried leaf curls into a complex shape, illustrating the thin, curved structures targeted by the Cosserat shell formulation (<a href="ch-micropolar-shells.html#loc-1">Chapter 6</a>).<sup id="loc-3" role="doc-noteref"><a href="#loc-9">1</a></sup></figcaption></figure><p>In addition to time integration, first-order approximations also limit material expressiveness. Standard elasticity formulations depend solely on the deformation gradient, the first derivative of the deformation map, which captures local stretch and rotation but no curvature information. Consequently, in classical continuum models, bending and twisting are emergent geometric properties rather than intrinsic material properties. This makes it difficult to control bending stiffness independently of stretch stiffness in volumetric models without resorting to ad hoc constraints or complex geometric processing. This limitation is even more pronounced for thin shells: continuum shell models in graphics are predominantly of Kirchhoff–Love type, where bending is determined entirely by the geometry of the midsurface and transverse shear cannot be represented. The field lacks continuum models that treat rotation as a “first-class citizen”, allowing direct, intrinsic control over bending and torsion modes in both volumetric solids and thin shells.</p><p>The goal of this thesis is to capture more of the richness of real-world deformation (see <a href="#loc-2">Figure 1.1</a>) without sacrificing the robustness that made the established choices prevalent. Two complementary avenues serve this goal. For temporal fidelity, the thesis draws on numerical analysis, which offers higher-order implicit integrators as alternatives to Backward Euler. For material expressiveness, it turns to generalized continuum mechanics, specifically <em>micropolar</em> or <em>Cosserat</em> elasticity, which extends the classical displacement-based description with rotational degrees of freedom. This leads to the following research questions:</p><ul><li><strong>RQ1 (Temporal Fidelity):</strong> Which higher-order implicit time integrators, if any, can replace Backward Euler for deformable solids in computer graphics, reducing numerical damping at practical time step sizes without sacrificing robustness, and how can they be combined with contact handling?</li><li><strong>RQ2 (Material Expressiveness):</strong> Can micropolar elasticity turn bending and torsion into intrinsic, directly controllable material properties of volumetric solids, and what does it take to simulate such materials robustly in dynamic scenes with contact?</li><li><strong>RQ3 (Thin Shells):</strong> Do these benefits carry over to thin shells, that is, can a codimensional Cosserat shell model match the volumetric micropolar model while remaining practical for animation, with curved rest shapes and strong coupling to other objects?</li></ul><p>To answer these questions, the following approaches are explored in this thesis. First, higher-order Diagonally Implicit Runge–Kutta (DIRK) and Rosenbrock methods are investigated to increase temporal fidelity. Intuitively, while Backward Euler approximates motion as a linear trajectory over a time step, higher-order methods sample the dynamics at multiple intermediate stages. This allows them to capture complex, curved trajectories with far greater precision, preserving the natural oscillations and fine-scale vibrations that give materials their “lifelike” appearance. Since damping spurious, unresolved high-frequency modes remains desirable for robustness, this work focuses on evaluating and comparing schemes that suppress such modes while preserving the visually relevant motion across the resolved frequency range. Additionally, a contact model designed to interfere as little as possible with these higher-order integrators is developed.</p><p>Second, micropolar elasticity is used to enhance material expressiveness. This framework models material points as particles with orientation. An intuitive visualization of this concept is an elastic material with embedded rigid spheres that can spin and twist independently. These “microrotations” are distinct from the macroscopic deformation. Relative rotations between neighbors induce internal torques and stresses, allowing the material itself to resist bending and torsion. Building on this kinematic description, the thesis investigates constitutive models that provide direct control over these modes, including an orthotropic variant whose bending and torsional stiffness can be set separately for each material axis. For thin shells, the same idea leads to a codimensional Cosserat shell model whose midsurface rotations capture effects beyond Kirchhoff–Love theory, such as transverse shear, and which supports curved rest shapes. These models are integrated into a unified optimization-based framework relying on the Incremental Potential Contact (IPC) method [<a href="bibliography.html#loc-165" role="doc-biblioref">Li et al. 2020</a>], ensuring robust coupling and contact handling even in complex scenarios involving exotic micropolar materials.</p><p>By departing from conventional first-order approximations, this work demonstrates significant advantages in simulation quality, energy conservation, and artistic control, providing a robust foundation for advanced physics simulation frameworks.</p><h3 id="loc-4">1.1 Contributions</h3><p>In pursuit of higher fidelity and greater artistic control in physically-based animation, this thesis presents the following contributions. They address the identified limitations of first-order approximations by adapting higher-order time integration schemes from numerical analysis and by developing expressive micropolar constitutive models. All contributions listed below have appeared in peer-reviewed journals. I affirm that this research is my original work, conducted only with the support of my supervisor, Prof. Jan Bender, and my colleagues unless stated otherwise.</p><ul><li><p><em>Higher-Order Time Integration for Deformable Solids</em>, [<a href="bibliography.html#loc-183" role="doc-biblioref">Löschner et al. 2020</a>]: The requirements for time integration in computer animation are discussed, motivating higher-order methods. Promising methods from the Diagonally Implicit Runge–Kutta (DIRK) and Rosenbrock families, previously underutilized in this field, are investigated. These methods are shown to improve visual quality and offer distinct control over numerical damping. As they achieve visually comparable results with considerably larger time steps than Backward Euler, they are often substantially faster. Furthermore, an implicit linearized predictor-corrector contact model is derived that is well suited for stiff, nonlinear materials and applies a first-order accurate correction only to bodies in or near contact.</p></li><li><p><em>Micropolar Elasticity in Physically-Based Animation</em>, [<a href="bibliography.html#loc-181" role="doc-biblioref">Löschner et al. 2023</a>]: Micropolar materials are explored for volumetric deformable solids, with microrotations as independent degrees of freedom coupled to displacements. This extension provides enhanced control over bending and torsion via a proposed orthotropic micropolar curvature energy. For dynamic simulation, a novel incremental potential formulation with a consistent finite element discretization is proposed. Challenges of rotational degrees of freedom are addressed through angular velocity interpolation and quaternion time integration. Additionally, Incremental Potential Contact is integrated for robust interaction with dynamic collisions.</p></li><li><p><em>Curved Three-Director Cosserat Shells with Strong Coupling</em>, [<a href="bibliography.html#loc-180" role="doc-biblioref">Löschner et al. 2024</a>]: Codimensional models of three-director Cosserat (micropolar) shells are investigated to represent thin deformable structures with additional rotational degrees of freedom, capturing transverse shearing and in-plane drilling rotations. An incremental potential formulation is proposed to enable strong coupling with frictional contact and other physical systems. A corresponding finite element discretization for non-planar shells is evaluated, utilizing second-order elements to alleviate shear locking and permit the simulation of curved geometries. Consistency with the full three-dimensional micropolar model is demonstrated, and the method is qualitatively compared to Kirchhoff–Love shells, highlighting the additional control over dynamic deformations offered by the Cosserat model.</p></li></ul><h3 id="loc-5">1.2 List of Publications</h3><p>The content of this thesis is primarily based on my research published in peer-reviewed journals or at refereed conferences. The following lists provide an overview of all publications I contributed to during my doctoral studies.</p><h4 id="loc-6">1.2.1 Core Publications</h4><p>The core chapters of this thesis build upon the following first-author publications, corresponding to the contributions outlined above:</p><ul><li><a href="bibliography.html#loc-183" role="doc-biblioref"><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Kugelstadt, T.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2020). “Higher-Order Time Integration for Deformable Solids”. In: <em>Computer Graphics Forum</em> <em>39</em>.<em>8</em>, pp. 157–169. DOI: <a href="https://doi.org/10.1111/cgf.14110">10.1111/cgf.14110</a></a>.</li><li><a href="bibliography.html#loc-181" role="doc-biblioref"><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2023). “Micropolar Elasticity in Physically-Based Animation”. In: <em>Proceedings of the ACM on Computer Graphics and Interactive Techniques</em> <em>6</em>.<em>3</em>, pp. 1–24. DOI: <a href="https://doi.org/10.1145/3606922">10.1145/3606922</a></a>.</li><li><a href="bibliography.html#loc-180" role="doc-biblioref"><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2024). “Curved Three-Director Cosserat Shells with Strong Coupling”. In: <em>Computer Graphics Forum</em> <em>43</em>.<em>8</em>, pp. e15183. DOI: <a href="https://doi.org/10.1111/cgf.15183">10.1111/cgf.15183</a></a>.</li></ul><p>To form a cohesive narrative, the material from these publications has been integrated into this thesis by unifying the mathematical notation, establishing shared theoretical foundations, and restructuring the content into a continuous, self-contained work. Beyond these refinements, this thesis extends the publications with deeper theoretical context, additional evaluations, and a more pedagogical presentation. Specifically, the chapters extend the publications as follows:</p><ul><li><a href="ch-higher-order.html#loc-1">Chapter 4</a> (<em>Higher-Order Time Integration for Deformable Solids</em>) adds background on the stability of time integration methods (Sections <a href="ch-higher-order.html#loc-7">4.2.2</a> and <a href="ch-higher-order.html#loc-14">4.2.5</a>), supporting a more detailed stability analysis of the methods. The energy conservation experiments were repeated after correcting an inconsistent gravity load, removing an artificial error floor that the original publication had attributed to the spatial discretization. Two additional L-stable fourth-order methods and the multi-step method BDF2 are also briefly evaluated (<a href="ch-higher-order.html#loc-38">Section 4.4.3</a>). Finally, all material parameters are given as the effective values used in the simulations, which differ from the published ones due to a conversion error (<a href="ch-higher-order.html#loc-30">Section 4.4</a>).</li><li><a href="ch-micropolar.html#loc-1">Chapter 5</a> (<em>Micropolar Elasticity in Physically-Based Animation</em>) offers deeper physical intuition by detailing the derivation of the micropolar equations of motion (<a href="ch-micropolar.html#loc-10">Section 5.2.3</a>), focusing on the angular momentum balance and its divergence from classical continuum mechanics. Moreover, it revisits the microrotation discretization in light of the rotation averaging comparison in <a href="ch-rotations.html#loc-1">Chapter 3</a>, discussing the path dependence of the incremental interpolation and remedies for the accumulated error (Sections <a href="ch-micropolar.html#loc-29">5.3.2.1</a> and <a href="ch-micropolar.html#loc-40">5.4.1</a>) before outlining a stateless alternative using Quaternion Linear Blending (<a href="ch-micropolar.html#loc-51">Section 5.5</a>).</li><li><a href="ch-micropolar-shells.html#loc-1">Chapter 6</a> (<em>Curved Three-Director Cosserat Shells with Strong Coupling</em>) contains an expanded evaluation, including a new experiment (<a href="ch-micropolar-shells.html#loc-39">Section 6.4.4</a>) showing that a swinging plate with non-zero micropolar inertia spontaneously bends and coils while losing energy considerably more slowly. Linear solves now use a more efficient <math><mi>𝐿</mi><mi>𝐷</mi><msup><mi>𝐿</mi><mi>𝑇</mi></msup></math> factorization, and all performance metrics, including the runtime comparison of linear and quadratic elements (<a href="ch-micropolar-shells.html#loc-28">Section 6.4.1</a>) and the detailed timings (<a href="ap-micropolar-shells.html#loc-5">Section A2.4</a>), have been updated.</li></ul><h4 id="loc-7">1.2.2 Additional Publications</h4><p>During my doctoral studies, I also contributed to several other publications that are not part of this thesis, including the following as first author:</p><ul><li><a href="bibliography.html#loc-179" role="doc-biblioref"><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Böttcher, T.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2023). “Weighted Laplacian Smoothing for Surface Reconstruction of Particle-based Fluids”. In: <em>Vision, Modeling, and Visualization</em>, VMV '23, Eurographics Association. DOI: <a href="https://doi.org/10.2312/VMV.20231245">10.2312/VMV.20231245</a></a>.</li><li><a href="bibliography.html#loc-182" role="doc-biblioref"><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2026). “Simulation Methods for Multiphysics Phenomena in Visual Computing”. In: <em>Eurographics 2026 - Tutorials</em>, The Eurographics Association. DOI: <a href="https://doi.org/10.2312/egt.20261002">10.2312/egt.20261002</a></a>.</li></ul><p>The following list includes, in order of publication, other peer-reviewed works I collaborated on as a coauthor:</p><ul><li><a href="bibliography.html#loc-178" role="doc-biblioref"><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Kugelstadt, T.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2020). “Higher-order finite elements for embedded simulation”. In: <em>ACM Transactions on Graphics</em> <em>39</em>.<em>6</em>, pp. 1–14. DOI: <a href="https://doi.org/10.1145/3414685.3417853">10.1145/3414685.3417853</a></a>.</li><li><a href="bibliography.html#loc-156" role="doc-biblioref"><span style="font-variant-caps: small-caps">Kugelstadt, T.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Bender, J.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Longva, A.</span> (2021). “Fast Corotated Elastic SPH Solids with Implicit Zero-Energy Mode Control”. In: <em>Proceedings of the ACM on Computer Graphics and Interactive Techniques</em> <em>4</em>.<em>3</em>, pp. 1–21. DOI: <a href="https://doi.org/10.1145/3480142">10.1145/3480142</a></a>.</li><li><a href="bibliography.html#loc-90" role="doc-biblioref"><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Westhofen, L.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2022). “Fast Octree Neighborhood Search for SPH Simulations”. In: <em>ACM Transactions on Graphics</em> <em>41</em>.<em>6</em>, pp. 1–13. DOI: <a href="https://doi.org/10.1145/3550454.3555523">10.1145/3550454.3555523</a></a>.</li><li><a href="bibliography.html#loc-136" role="doc-biblioref"><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Westhofen, L.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2023). “Implicit Surface Tension for SPH Fluid Simulation”. In: <em>ACM Transactions on Graphics</em> <em>43</em>.<em>1</em>, pp. 1–14. DOI: <a href="https://doi.org/10.1145/3631936">10.1145/3631936</a></a>.</li><li><a href="bibliography.html#loc-126" role="doc-biblioref"><span style="font-variant-caps: small-caps">Holz, D.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Bender, J.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Yang, Y.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Andrews, S.</span> (2025). “Multiphysics Simulation Methods in Computer Graphics”. In: <em>Computer Graphics Forum</em> <em>44</em>.<em>2</em>. DOI: <a href="https://doi.org/10.1111/cgf.70082">10.1111/cgf.70082</a></a>.</li><li><a href="bibliography.html#loc-89" role="doc-biblioref"><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Westhofen, L.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2025). “SymX: Energy-based Simulation from Symbolic Expressions”. In: <em>ACM Transactions on Graphics</em> <em>44</em>.<em>4</em>. DOI: <a href="https://doi.org/10.1145/3764928">10.1145/3764928</a></a>.</li><li><a href="bibliography.html#loc-88" role="doc-biblioref"><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2026). “Progressively Projected Newton's Method”. In: <em>Computer Graphics Forum</em> <em>45</em>.<em>2</em>. DOI: <a href="https://doi.org/10.1111/cgf.70386">10.1111/cgf.70386</a></a>.</li><li><a href="bibliography.html#loc-177" role="doc-biblioref"><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Larionov, E.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Ascher, U.M.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2026). “Pitfalls of Projection: A study of Newton-type solvers for incremental potentials”. In: <em>ACM Transactions on Graphics</em>. DOI: <a href="https://doi.org/10.1145/3829351">10.1145/3829351</a></a>.</li><li><a href="bibliography.html#loc-26" role="doc-biblioref"><span style="font-variant-caps: small-caps">Bender, J.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Böttcher, T.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps"><strong>Löschner, F.</strong></span> (2026). “Primal SPH Solver for Strongly Coupled Multiphase Simulations with High Density Ratios”. In: <em>Computer Graphics Forum</em>. Accepted and awaiting publication.<span style="white-space: pre-wrap">&#x20;&#x20;</span>DOI: <a href="https://doi.org/10.1111/cgf.70559">10.1111/cgf.70559</a></a>.</li></ul><h3 id="loc-8">1.3 Outline</h3><p>This thesis is structured as follows. <a href="ch-foundations.html#loc-1">Chapter 2</a> establishes the mathematical and numerical foundations required for the simulation of deformable solids in computer animation. It provides a concise introduction to continuum mechanics, including kinematic relations and balance laws, followed by the spatial discretization with the Finite Element Method and the temporal discretization using the Backward Euler scheme. Building upon this, <a href="ch-rotations.html#loc-1">Chapter 3</a> provides a comprehensive primer on the mathematical treatment of 3D rotations. It reviews the geometric properties of the special orthogonal group <math><mi>𝑆</mi><mi>𝑂</mi><mo form="prefix" stretchy="false">(</mo><mn>3</mn><mo form="postfix" stretchy="false">)</mo></math>, practical rotation representations, and the concepts of angular velocity and rotation interpolation, forming the essential foundation for the generalized continuum theories developed in later chapters.</p><p>The remainder of the thesis presents the core contributions, organized into three main chapters. <a href="ch-higher-order.html#loc-1">Chapter 4</a> investigates higher-order time integration methods for deformable solids. It moves beyond the standard first-order Backward Euler method, exploring Diagonally Implicit Runge–Kutta (DIRK) and Rosenbrock methods to improve visual quality and damping control, while also addressing consistent contact handling. <a href="ch-micropolar.html#loc-1">Chapter 5</a> introduces a novel approach for the dynamic simulation of volumetric micropolar elastic materials. By augmenting the standard displacement field with rotational degrees of freedom, this model allows for the simulation of materials with non-standard mechanical behaviors, such as resistance to bending and torsion in a volumetric setting. A consistent energy-based discretization and contact handling strategy are presented. Building on this framework, the chapter explores various applications of these materials in computer graphics. <a href="ch-micropolar-shells.html#loc-1">Chapter 6</a> extends this formulation to the simulation of thin shells. It employs an established curved three-director Cosserat shell model that naturally captures transverse shear and drilling rotations, and formulates it as an incremental potential that enables strong coupling with other physical systems through frictional contact. The proposed second-order finite element discretization additionally supports curved rest geometries, making the model well suited for applications in physically-based animation.</p><p>Finally, <a href="ch-conclusion.html#loc-1">Chapter 7</a> summarizes the contributions and findings of this work and outlines potential avenues for future research.</p></main><nav class="bottom-nav"><span class="prev"><a href="notation.html"><span class="nav-dir">Previous</span><span class="nav-title">Notation</span></a></span><span class="home"><a href="index.html">Contents</a></span><span class="next"><a href="ch-foundations.html"><span class="nav-dir">Next</span><span class="nav-title">Foundations of Elastodynamic Simulation for Computer Animation</span></a></span></nav><footer class="site-footer"><p>© 2026 Fabian Löschner</p></footer><div class="cite-entries" hidden="hidden"><div class="cite-entry"><a href="bibliography.html#loc-165" role="doc-biblioref"><span style="font-variant-caps: small-caps">Li, M.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Ferguson, Z.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Schneider, T.</span><span style="font-variant-caps: small-caps">, et al.</span> (2020). “Incremental Potential Contact: Intersection- and Inversion-free Large Deformation Dynamics”. In: <em>ACM Transactions on Graphics</em> <em>39</em>.<em>4</em>. DOI: <a href="https://doi.org/10.1145/3386569.3392425">10.1145/3386569.3392425</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-183" role="doc-biblioref"><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Kugelstadt, T.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2020). “Higher-Order Time Integration for Deformable Solids”. In: <em>Computer Graphics Forum</em> <em>39</em>.<em>8</em>, pp. 157–169. DOI: <a href="https://doi.org/10.1111/cgf.14110">10.1111/cgf.14110</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-181" role="doc-biblioref"><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2023). “Micropolar Elasticity in Physically-Based Animation”. In: <em>Proceedings of the ACM on Computer Graphics and Interactive Techniques</em> <em>6</em>.<em>3</em>, pp. 1–24. DOI: <a href="https://doi.org/10.1145/3606922">10.1145/3606922</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-180" role="doc-biblioref"><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2024). “Curved Three-Director Cosserat Shells with Strong Coupling”. In: <em>Computer Graphics Forum</em> <em>43</em>.<em>8</em>, pp. e15183. DOI: <a href="https://doi.org/10.1111/cgf.15183">10.1111/cgf.15183</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-179" role="doc-biblioref"><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Böttcher, T.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2023). “Weighted Laplacian Smoothing for Surface Reconstruction of Particle-based Fluids”. In: <em>Vision, Modeling, and Visualization</em>, VMV '23, Eurographics Association. DOI: <a href="https://doi.org/10.2312/VMV.20231245">10.2312/VMV.20231245</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-182" role="doc-biblioref"><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2026). “Simulation Methods for Multiphysics Phenomena in Visual Computing”. In: <em>Eurographics 2026 - Tutorials</em>, The Eurographics Association. DOI: <a href="https://doi.org/10.2312/egt.20261002">10.2312/egt.20261002</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-178" role="doc-biblioref"><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Kugelstadt, T.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2020). “Higher-order finite elements for embedded simulation”. In: <em>ACM Transactions on Graphics</em> <em>39</em>.<em>6</em>, pp. 1–14. DOI: <a href="https://doi.org/10.1145/3414685.3417853">10.1145/3414685.3417853</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-156" role="doc-biblioref"><span style="font-variant-caps: small-caps">Kugelstadt, T.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Bender, J.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Longva, A.</span> (2021). “Fast Corotated Elastic SPH Solids with Implicit Zero-Energy Mode Control”. In: <em>Proceedings of the ACM on Computer Graphics and Interactive Techniques</em> <em>4</em>.<em>3</em>, pp. 1–21. DOI: <a href="https://doi.org/10.1145/3480142">10.1145/3480142</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-90" role="doc-biblioref"><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Westhofen, L.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2022). “Fast Octree Neighborhood Search for SPH Simulations”. In: <em>ACM Transactions on Graphics</em> <em>41</em>.<em>6</em>, pp. 1–13. DOI: <a href="https://doi.org/10.1145/3550454.3555523">10.1145/3550454.3555523</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-136" role="doc-biblioref"><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Westhofen, L.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2023). “Implicit Surface Tension for SPH Fluid Simulation”. In: <em>ACM Transactions on Graphics</em> <em>43</em>.<em>1</em>, pp. 1–14. DOI: <a href="https://doi.org/10.1145/3631936">10.1145/3631936</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-126" role="doc-biblioref"><span style="font-variant-caps: small-caps">Holz, D.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Bender, J.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Yang, Y.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Andrews, S.</span> (2025). “Multiphysics Simulation Methods in Computer Graphics”. In: <em>Computer Graphics Forum</em> <em>44</em>.<em>2</em>. DOI: <a href="https://doi.org/10.1111/cgf.70082">10.1111/cgf.70082</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-89" role="doc-biblioref"><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Westhofen, L.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2025). “SymX: Energy-based Simulation from Symbolic Expressions”. In: <em>ACM Transactions on Graphics</em> <em>44</em>.<em>4</em>. DOI: <a href="https://doi.org/10.1145/3764928">10.1145/3764928</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-88" role="doc-biblioref"><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2026). “Progressively Projected Newton's Method”. In: <em>Computer Graphics Forum</em> <em>45</em>.<em>2</em>. DOI: <a href="https://doi.org/10.1111/cgf.70386">10.1111/cgf.70386</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-177" role="doc-biblioref"><span style="font-variant-caps: small-caps">Longva, A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Löschner, F.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Fernández-Fernández, J.A.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Larionov, E.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Ascher, U.M.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Bender, J.</span> (2026). “Pitfalls of Projection: A study of Newton-type solvers for incremental potentials”. In: <em>ACM Transactions on Graphics</em>. DOI: <a href="https://doi.org/10.1145/3829351">10.1145/3829351</a></a></div><div class="cite-entry"><a href="bibliography.html#loc-26" role="doc-biblioref"><span style="font-variant-caps: small-caps">Bender, J.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Jeske, S.R.</span><span style="font-variant-caps: small-caps">, </span><span style="font-variant-caps: small-caps">Böttcher, T.</span><span style="font-variant-caps: small-caps">, and </span><span style="font-variant-caps: small-caps">Löschner, F.</span> (2026). “Primal SPH Solver for Strongly Coupled Multiphase Simulations with High Density Ratios”. In: <em>Computer Graphics Forum</em>. Accepted and awaiting publication.<span style="white-space: pre-wrap">&#x20;&#x20;</span>DOI: <a href="https://doi.org/10.1111/cgf.70559">10.1111/cgf.70559</a></a></div></div><section role="doc-endnotes"><ol style="list-style-type: none"><li id="loc-9"><sup role="doc-backlink"><a href="#loc-3">1</a></sup>Left image generated by AI; center and right images are free-to-use stock photographs.</li></ol></section></body></html>

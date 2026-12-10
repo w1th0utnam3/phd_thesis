@@ -1,0 +1,569 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Beyond First-Order Approximations in Physical Simulations for Visual Computing</title><meta name="description" content="PhD thesis by Fabian Löschner (RWTH Aachen University, 2026) on higher-order time integration and micropolar (Cosserat) elasticity for physically-based animation."><meta name="authors" content="Fabian Löschner"><style>/* Alignment */
+mtable.right-align mtd,
+mtable mtd.right-align,
+mtable.left-align mtd.right-align,
+mtable.aligned mtd:nth-child(odd) {
+  justify-items: end;
+  text-align: right;
+}
+mtable.cases mtd,
+mtable.left-align mtd,
+mtable mtd.left-align,
+mtable.aligned mtd:nth-child(even),
+math:is(:not([display])) > mtable.multiline-equation mtd {
+  justify-items: start;
+  text-align: left;
+}
+mtable.cases mtd,
+mtable.aligned mtd,
+mtable mtd.flushed,
+mtable mtd.left-flush {
+  padding-left: 0;
+}
+mtable.cases mtd,
+mtable.aligned mtd,
+mtable mtd.flushed,
+mtable mtd.right-flush {
+  padding-right: 0;
+}
+
+/* Tables */
+mtable {
+  math-style: inherit;
+}
+mtd {
+  math-depth: auto-add;
+  math-style: compact;
+  math-shift: compact;
+}
+
+/* Equations */
+mtable.multiline-equation mtd {
+  math-depth: inherit;
+  math-style: inherit;
+  math-shift: inherit;
+  padding: 0;
+}
+math > mtable.multiline-equation mtr:not(:last-child) mtd {
+  padding-bottom: 0.5em;
+}
+
+/* Fractions */
+mfrac {
+  padding-inline: 0;
+  margin-inline: 0.1em;
+}
+
+/* Accents */
+mover[accent="true" i] > :first-child {
+  font-feature-settings: "dtls";
+}
+mover.dotted[accent="true" i] > :first-child {
+  font-feature-settings: "dtls" 0;
+}
+
+/* Other rules for scriptlevel, displaystyle and math-shift */
+munder > :nth-child(2),
+munderover > :nth-child(2) {
+  math-shift: compact
+}
+munder[accentunder="true" i] > :not(:first-child),
+mover[accent="true" i] > :not(:first-child) {
+  math-depth: inherit;
+  math-style: inherit;
+  math-shift: inherit;
+}</style></head><body><link rel="stylesheet" href="assets/style.css"><script>(function () {
+  var root = document.documentElement;
+  var themeKey = "thesis-theme", sidebarKey = "thesis-sidebar";
+  var wide = window.matchMedia("(min-width: 75rem)");
+  function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+
+  var theme = load(themeKey);
+  if (theme) root.dataset.theme = theme;
+  window.toggleTheme = function () {
+    var dark = root.dataset.theme
+      ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    store(themeKey, root.dataset.theme);
+  };
+
+  function initialSidebar() {
+    return wide.matches && load(sidebarKey) !== "closed" ? "open" : "closed";
+  }
+  root.dataset.sidebar = initialSidebar();
+  window.toggleSidebar = function (open) {
+    if (typeof open !== "boolean") open = root.dataset.sidebar !== "open";
+    root.dataset.sidebar = open ? "open" : "closed";
+    if (wide.matches) store(sidebarKey, root.dataset.sidebar);
+  };
+  wide.addEventListener("change", function () { root.dataset.sidebar = initialSidebar(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !wide.matches) window.toggleSidebar(false);
+    // Left/right arrow keys: previous/next page (not in form fields or scrollable equations,
+    // tables and figures, where they scroll)
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.defaultPrevented &&
+        !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+        !(e.target.closest && e.target.closest("input, textarea, select, [contenteditable], .math-scroll, .frame, .eqrect"))) {
+      var link = document.querySelector(".bottom-nav ." + (e.key === "ArrowLeft" ? "prev" : "next") + " a");
+      if (link) window.location.href = link.href;
+    }
+  });
+
+  // Copies a text to the clipboard and briefly marks the element that was clicked
+  function copy(text, el) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(function () {
+      el.classList.add("copied");
+      window.setTimeout(function () { el.classList.remove("copied"); }, 1500);
+    }, function () {});
+  }
+  // Copy button of the citation on the start page
+  window.copyCitation = function (button) {
+    var code = button.parentNode.querySelector("pre");
+    if (code) copy(code.textContent, button);
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var sidebar = document.querySelector(".sidebar");
+    if (sidebar) {
+      // Expand and highlight the entry of the current page (links within a page start with "#")
+      var entries = sidebar.querySelectorAll("nav > ol > li");
+      for (var i = 0; i < entries.length; i++) {
+        var link = entries[i].querySelector("a");
+        if (link && link.getAttribute("href").charAt(0) === "#") {
+          entries[i].classList.add("current");
+          sidebar.scrollTop = Math.max(0, entries[i].offsetTop - 80);
+        }
+      }
+      // Close the overlay after following a link on narrow screens
+      sidebar.addEventListener("click", function (e) {
+        if (e.target.closest("a") && !wide.matches) window.toggleSidebar(false);
+      });
+    }
+    // Active section: the entry of the section that is currently read is highlighted in the
+    // sidebar (the last heading above the upper quarter of the window)
+    var spy = [];
+    var links = sidebar ? sidebar.querySelectorAll('li.current ol a[href^="#"]') : [];
+    for (var k = 0; k < links.length; k++) {
+      var target = document.getElementById(decodeURIComponent(links[k].getAttribute("href").slice(1)));
+      if (target) spy.push({ link: links[k], heading: target });
+    }
+    var active = null, pending = false;
+    function updateActive() {
+      pending = false;
+      var line = window.innerHeight * 0.25, found = null;
+      var atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      for (var m = 0; m < spy.length; m++) {
+        var top = spy[m].heading.getBoundingClientRect().top;
+        // At the end of the page, the last heading that is visible becomes active
+        if (top <= line || (atEnd && top < window.innerHeight)) found = spy[m];
+      }
+      if (found === active) return;
+      if (active) active.link.classList.remove("active");
+      active = found;
+      if (!active) return;
+      active.link.classList.add("active");
+      // Keep the entry visible in the sidebar
+      var sr = sidebar.getBoundingClientRect(), lr = active.link.getBoundingClientRect();
+      if (lr.top < sr.top + 40 || lr.bottom > sr.bottom - 40) {
+        sidebar.scrollTop += lr.top - sr.top - sr.height / 3;
+      }
+    }
+    if (spy.length) {
+      window.addEventListener("scroll", function () {
+        if (!pending) { pending = true; window.requestAnimationFrame(updateActive); }
+      }, { passive: true });
+      window.addEventListener("resize", updateActive);
+      updateActive();
+    }
+    // Section links: a "#" link after each heading (shown on hover) that links to the section
+    // and copies the address of the section
+    var headings = document.querySelectorAll("main h3[id], main h4[id], main h5[id], main h6[id]");
+    for (var j = 0; j < headings.length; j++) {
+      var anchor = document.createElement("a");
+      anchor.className = "heading-anchor";
+      anchor.href = "#" + headings[j].id;
+      anchor.setAttribute("aria-label", "Link to this section");
+      anchor.textContent = "#";
+      anchor.addEventListener("click", function () { copy(this.href, this); });
+      headings[j].appendChild(document.createTextNode(" "));
+      headings[j].appendChild(anchor);
+    }
+    // Enable transitions only after the initial state is rendered
+    window.requestAnimationFrame(function () { root.classList.add("js-ready"); });
+  });
+})();</script><script>(function () {
+  var spacing = {
+    "\u0300": "\u0060", "\u0301": "\u00B4", "\u0302": "\u02C6", "\u0303": "\u02DC",
+    "\u0304": "\u00AF", "\u0305": "\u203E", "\u0306": "\u02D8", "\u0307": "\u02D9",
+    "\u0308": "\u00A8", "\u030A": "\u02DA", "\u030B": "\u02DD", "\u030C": "\u02C7",
+    "\u20D7": "\u2192", "\u20D6": "\u2190", "\u20E1": "\u2194"
+  };
+  // Stretchy delimiters are stretched symmetrically around the math axis by default, which makes
+  // them much larger than in the PDF if the content extends mostly upwards (e.g. a square root).
+  // Without symmetric stretching, they only cover the content, as in Typst.
+  var fences = "()[]{}|\u2016\u27E8\u27E9\u2308\u2309\u230A\u230B";
+  function fixDelimiters(root) {
+    var ops = root.querySelectorAll("mo");
+    for (var i = 0; i < ops.length; i++) {
+      var op = ops[i], text = op.textContent;
+      if (text.length === 1 && fences.indexOf(text) >= 0 && op.getAttribute("stretchy") !== "false") {
+        op.setAttribute("symmetric", "false");
+      }
+    }
+  }
+  function fixAccents(root) {
+    if (!root || !root.querySelectorAll) root = document;
+    fixDelimiters(root);
+    var accents = root.querySelectorAll(
+      'mover[accent="true"] > mo:last-child, munder[accentunder="true"] > mo:last-child');
+    for (var i = 0; i < accents.length; i++) {
+      var text = accents[i].textContent;
+      if (spacing.hasOwnProperty(text)) accents[i].textContent = spacing[text];
+    }
+  }
+  // Also used for math that is added later (previews of equations from other pages)
+  window.fixMath = fixAccents;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fixAccents);
+  else fixAccents();
+})();</script><script>(function () {
+  // Stack of open cards: [{ link, card, pinned }], nested cards are opened from inside a card
+  var stack = [], hoverTimer = null, closeTimer = null;
+  var canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+  var NOTE = 'sup[role="doc-noteref"] a', CITE = 'a[role="doc-biblioref"]';
+  // References to equations, figures and tables (recognized by their text, e.g. "Equation (2.7)",
+  // "Figure 3.2" or just "(2.7)"; the target is checked as well)
+  var REF = 'a[href*="#"]', REF_TEXT = /^((Equations?|Eqs?\.|Figures?|Figs?\.|Tables?)\s|\([A-Z]?\d)/;
+  var DELAY = { note: 300, cite: 500, ref: 400 };
+  var currentPage = decodeURIComponent(location.pathname.split("/").pop() || "index.html");
+
+  // Element shown in the preview of a reference target: the equation (all lines of a multi-line
+  // equation), figure or table
+  function previewOf(el) {
+    if (!el) return null;
+    if (el.matches(".equation-number") && el.closest(".eqgrid-scroll")) return el.closest(".eqgrid-scroll");
+    if (el.matches(".equation, figure")) return el;
+    return null;
+  }
+
+  // Pages loaded for previews of references to other pages (url -> promise of the document)
+  var pages = {};
+  function loadPage(url) {
+    if (!pages[url]) {
+      pages[url] = fetch(url).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.text();
+      }).then(function (text) { return new DOMParser().parseFromString(text, "text/html"); });
+    }
+    return pages[url];
+  }
+
+  // Returns the kind of a reference link and the element with the content to show, or null
+  function targetFor(link) {
+    var href = link.getAttribute("href") || "";
+    if (!link.matches(NOTE + ", " + CITE)) {
+      // Reference to an equation, figure or table, on this page or another one
+      if (!REF_TEXT.test(link.textContent.trim()) || link.closest(".sidebar, .toc, nav")) return null;
+      var hash = href.indexOf("#"), page = decodeURIComponent(href.slice(0, hash)), id = decodeURIComponent(href.slice(hash + 1));
+      if (!page || page === currentPage) {
+        var shown = previewOf(document.getElementById(id));
+        return shown ? { kind: "ref", el: shown, id: id } : null;
+      }
+      // Other pages can only be loaded from a web server (not from files opened directly)
+      return location.protocol === "file:" ? null : { kind: "ref", page: page, id: id };
+    }
+    if (link.closest('.cite-card, .cite-entries, [role="doc-bibliography"]')) return null;
+    var local = href.charAt(0) === "#" ? document.getElementById(decodeURIComponent(href.slice(1))) : null;
+    if (link.matches(NOTE)) {
+      return local && local.closest('[role="doc-endnotes"]') ? { kind: "note", el: local } : null;
+    }
+    var entries = document.querySelectorAll('.cite-entries a[role="doc-biblioref"]');
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].getAttribute("href") === href) return { kind: "cite", el: entries[i].closest(".cite-entry") };
+    }
+    // Single-file export: the bibliography is on the same page
+    return local && local.closest('[role="doc-bibliography"]') ? { kind: "cite", el: local } : null;
+  }
+
+  function referenceAt(node) {
+    var link = node && node.closest ? node.closest(NOTE + ", " + CITE + ", " + REF) : null;
+    return link && targetFor(link) ? link : null;
+  }
+
+  // Index of the open card that contains the node (-1: page content)
+  function levelOf(node) {
+    for (var i = stack.length - 1; i >= 0; i--) if (stack[i].card.contains(node)) return i;
+    return -1;
+  }
+
+  function indexOfLink(link) {
+    for (var i = 0; i < stack.length; i++) if (stack[i].link === link) return i;
+    return -1;
+  }
+
+  // Fills the body of a reference card with a copy of the target (from this or another page)
+  function fillRef(body, link, target, el) {
+    var clone = document.importNode(el, true);
+    // Highlight the number of the referenced line of a multi-line equation
+    var number = clone.querySelector('[id="' + target.id.replace(/"/g, '\\"') + '"]');
+    if (number && number.matches(".equation-number") && clone !== number) number.classList.add("ref-target");
+    var withId = clone.querySelectorAll("[id]");
+    for (var i = 0; i < withId.length; i++) withId[i].removeAttribute("id");
+    clone.removeAttribute("id");
+    body.textContent = "";
+    body.appendChild(clone);
+    if (window.fixMath) window.fixMath(clone);
+    var more = document.createElement("p");
+    more.className = "fn-more";
+    var a = document.createElement("a");
+    a.href = link.getAttribute("href");
+    a.textContent = "Go to " + link.textContent.trim() + " →";
+    more.appendChild(a);
+    body.appendChild(more);
+  }
+
+  function buildRef(link, target) {
+    var el = document.createElement("div");
+    el.className = "fn-card ref-card";
+    el.setAttribute("role", "note");
+    el.setAttribute("aria-label", "Preview of " + link.textContent.trim());
+    var arrow = document.createElement("div");
+    arrow.className = "fn-arrow";
+    var body = document.createElement("div");
+    body.className = "fn-body";
+    el.appendChild(arrow);
+    el.appendChild(body);
+    el.addEventListener("mouseenter", function () { clearTimeout(closeTimer); });
+    el.addEventListener("mouseleave", scheduleClose);
+    if (target.el) {
+      fillRef(body, link, target, target.el);
+    } else {
+      body.innerHTML = '<p class="fn-loading">Loading preview …</p>';
+      loadPage(target.page).then(function (doc) {
+        var shown = previewOf(doc.getElementById(target.id));
+        if (!shown) throw new Error("not found");
+        fillRef(body, link, target, shown);
+      }).catch(function () {
+        body.innerHTML = '<p class="fn-loading">No preview available.</p>';
+      }).then(function () {
+        // Lay out the card again if it is still open
+        for (var i = 0; i < stack.length; i++) if (stack[i].card === el) layout(stack[i]);
+      });
+    }
+    return el;
+  }
+
+  function build(link, target) {
+    if (target.kind === "ref") return buildRef(link, target);
+    var el = document.createElement("div");
+    el.className = "fn-card " + (target.kind === "note" ? "note-card" : "cite-card");
+    el.setAttribute("role", "note");
+    el.setAttribute("aria-label", target.kind === "note" ? "Footnote " + link.textContent : "Reference");
+    var arrow = document.createElement("div");
+    arrow.className = "fn-arrow";
+    var body = document.createElement("div");
+    body.className = "fn-body";
+    var clone = target.el.cloneNode(true);
+    var back = clone.querySelector('[role="doc-backlink"]');
+    if (back) back.remove();
+    var withId = clone.querySelectorAll("[id]");
+    for (var i = 0; i < withId.length; i++) withId[i].removeAttribute("id");
+    if (target.kind === "cite") {
+      // The embedded entry is wrapped in a link to the bibliography: only keep its content
+      var wrappers = clone.querySelectorAll(CITE);
+      for (var j = 0; j < wrappers.length; j++) wrappers[j].replaceWith.apply(wrappers[j], Array.prototype.slice.call(wrappers[j].childNodes));
+    }
+    while (clone.firstChild) body.appendChild(clone.firstChild);
+    while (body.firstChild && body.firstChild.nodeType === 3 && !body.firstChild.textContent.trim()) body.firstChild.remove();
+    if (target.kind === "note") {
+      // Put the number at the start of the first paragraph (notes with equations consist of paragraphs)
+      var num = document.createElement("span");
+      num.className = "fn-num";
+      num.textContent = link.textContent;
+      var first = body.firstChild;
+      if (first && first.nodeType === 1 && first.tagName === "P") first.prepend(num);
+      else body.prepend(num);
+    } else {
+      var entry = document.createElement("p");
+      while (body.firstChild) entry.appendChild(body.firstChild);
+      body.appendChild(entry);
+      var more = document.createElement("p");
+      more.className = "fn-more";
+      var a = document.createElement("a");
+      a.href = link.getAttribute("href");
+      a.textContent = "Show in bibliography →";
+      more.appendChild(a);
+      body.appendChild(more);
+    }
+    el.appendChild(arrow);
+    el.appendChild(body);
+    el.addEventListener("mouseenter", function () { clearTimeout(closeTimer); });
+    el.addEventListener("mouseleave", scheduleClose);
+    return el;
+  }
+
+  // Positions a card below the line of its reference (or above if there is no space below).
+  function position(item, depth) {
+    var card = item.card, link = item.link;
+    var anchor = link.closest("sup") || link;
+    // Zero-width marker after the reference to find the baseline of the line. For citations
+    // that wrap across lines, the last line is used.
+    var marker = document.createElement("span");
+    marker.style.cssText = "display:inline-block;width:0;height:1em;vertical-align:baseline";
+    anchor.after(marker);
+    var base = marker.getBoundingClientRect().bottom;
+    var em = parseFloat(getComputedStyle(marker).fontSize);
+    marker.remove();
+    var rects = link.getClientRects();
+    var ref = rects.length ? rects[rects.length - 1] : link.getBoundingClientRect();
+    var left, width;
+    if (depth === 0) {
+      // Slightly narrower than the text column (5%) and centered on it
+      var main = link.closest("main") || document.querySelector("main") || document.body;
+      var mr = main.getBoundingClientRect(), ms = getComputedStyle(main);
+      var column = mr.width - parseFloat(ms.paddingLeft) - parseFloat(ms.paddingRight);
+      width = 0.95 * column;
+      left = mr.left + parseFloat(ms.paddingLeft) + (column - width) / 2;
+    } else {
+      // Nested cards are slightly narrower than the card they are opened from
+      var pr = stack[depth - 1].card.getBoundingClientRect();
+      width = 0.92 * pr.width;
+      left = pr.left + (pr.width - width) / 2;
+    }
+    card.style.left = (left + window.scrollX) + "px";
+    card.style.width = width + "px";
+    card.style.zIndex = 12 + depth;
+    var height = card.offsetHeight, gap = 0.55 * em;
+    var below = base + 0.3 * em + gap, above = base - 1.05 * em - gap;
+    var flip = below + height > window.innerHeight - 8 && above - height > 8;
+    card.classList.toggle("above", flip);
+    card.style.top = ((flip ? above - height : below) + window.scrollY) + "px";
+    var x = Math.min(Math.max(ref.left + ref.width / 2 - left, 14), width - 14);
+    card.querySelector(".fn-arrow").style.left = (x - 6) + "px";
+  }
+
+  // Scales down the images of a figure in a preview card that would be taller than about half
+  // of the window (the caption keeps its size)
+  function fitFigures(card) {
+    var figure = card.querySelector(".fn-body > figure");
+    if (!figure) return;
+    var media = Array.prototype.filter.call(figure.children, function (c) { return c.tagName !== "FIGCAPTION"; });
+    var height = 0;
+    media.forEach(function (m) { m.style.zoom = ""; height += m.getBoundingClientRect().height; });
+    var max = Math.max(160, 0.45 * window.innerHeight);
+    if (height > max) media.forEach(function (m) { m.style.zoom = max / height; });
+  }
+
+  // Fits the figures of a card and positions it, again when its images are loaded
+  function layout(item) {
+    fitFigures(item.card);
+    position(item, stack.indexOf(item));
+    var images = item.card.querySelectorAll("img");
+    for (var i = 0; i < images.length; i++) {
+      if (images[i].complete) continue;
+      images[i].addEventListener("load", function () {
+        if (stack.indexOf(item) >= 0) { fitFigures(item.card); position(item, stack.indexOf(item)); }
+      });
+    }
+  }
+
+  function positionAll() {
+    for (var i = 0; i < stack.length; i++) position(stack[i], i);
+  }
+
+  function open(link, pin) {
+    var target = targetFor(link);
+    if (!target) return;
+    clearTimeout(closeTimer);
+    var existing = indexOfLink(link);
+    if (existing >= 0) { stack[existing].pinned = stack[existing].pinned || pin; return; }
+    var parent = levelOf(link);
+    closeFrom(parent + 1);
+    // Opening a nested card keeps the cards it is opened from
+    for (var i = 0; i <= parent; i++) stack[i].pinned = true;
+    var item = { link: link, card: build(link, target), pinned: pin };
+    stack.push(item);
+    document.body.appendChild(item.card);
+    link.classList.add("fn-active");
+    link.setAttribute("aria-expanded", "true");
+    layout(item);
+  }
+
+  // Closes the card at the given index and all cards opened from it
+  function closeFrom(index) {
+    clearTimeout(hoverTimer);
+    clearTimeout(closeTimer);
+    while (stack.length > Math.max(index, 0)) {
+      var item = stack.pop();
+      item.card.remove();
+      item.link.classList.remove("fn-active");
+      item.link.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function scheduleClose() {
+    clearTimeout(hoverTimer);
+    if (!stack.length || stack[0].pinned) return;
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () { if (stack.length && !stack[0].pinned) closeFrom(0); }, 250);
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var link = referenceAt(e.target);
+    if (!link) return;
+    // With a mouse, references to equations and figures in the text are followed (they are
+    // previewed on hover), on touch screens the first tap shows the preview
+    if (canHover.matches && targetFor(link).kind === "ref" && levelOf(link) < 0) { closeFrom(0); return; }
+    e.preventDefault();
+    var index = indexOfLink(link);
+    if (index >= 0 && stack[index].pinned) closeFrom(index);
+    else open(link, true);
+  });
+  document.addEventListener("mouseover", function (e) {
+    if (!canHover.matches) return;
+    var link = referenceAt(e.target);
+    // Hover previews only for references in the text (nested cards open on click)
+    if (!link || link.contains(e.relatedTarget) || levelOf(link) >= 0) return;
+    clearTimeout(closeTimer);
+    if (indexOfLink(link) >= 0) return;
+    // Do not replace a pinned card by hovering over another reference
+    if (stack.length && stack[0].pinned) return;
+    clearTimeout(hoverTimer);
+    var kind = targetFor(link).kind;
+    hoverTimer = setTimeout(function () { open(link, false); }, DELAY[kind]);
+  });
+  document.addEventListener("mouseout", function (e) {
+    var link = referenceAt(e.target);
+    if (link && !link.contains(e.relatedTarget) && levelOf(link) < 0) scheduleClose();
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!stack.length) return;
+    // Keep the cards up to the innermost one that contains the target (or whose reference it is)
+    var keep = -1;
+    for (var i = 0; i < stack.length; i++) {
+      if (stack[i].card.contains(e.target) || stack[i].link.contains(e.target)) keep = i;
+    }
+    closeFrom(keep + 1);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && stack.length) {
+      var link = stack[stack.length - 1].link;
+      closeFrom(stack.length - 1);
+      link.focus();
+    }
+  });
+  window.addEventListener("resize", positionAll);
+  // The layout changes when the sidebar is opened or closed
+  if (window.ResizeObserver) new ResizeObserver(positionAll).observe(document.body);
+})();</script><aside class="sidebar" aria-label="Table of contents"><div class="sidebar-title">Contents</div><div class="sidebar-home current"><a href="index.html">Title Page &amp; Abstract</a></div><nav role="doc-toc"><ol style="list-style-type: none"><li><a href="notation.html#loc-1">Notation</a></li><li><div><a href="ch-intro.html#loc-1"><span class="prefix">1</span> Introduction</a></div><ol style="list-style-type: none"><li><a href="ch-intro.html#loc-4"><span class="prefix">1.1</span> Contributions</a></li><li><div><a href="ch-intro.html#loc-5"><span class="prefix">1.2</span> List of Publications</a></div><ol style="list-style-type: none"><li><a href="ch-intro.html#loc-6"><span class="prefix">1.2.1</span> Core Publications</a></li><li><a href="ch-intro.html#loc-7"><span class="prefix">1.2.2</span> Additional Publications</a></li></ol></li><li><a href="ch-intro.html#loc-8"><span class="prefix">1.3</span> Outline</a></li></ol></li><li><div><a href="ch-foundations.html#loc-1"><span class="prefix">2</span> Foundations of Elastodynamic Simulation for Computer Animation</a></div><ol style="list-style-type: none"><li><div><a href="ch-foundations.html#loc-2"><span class="prefix">2.1</span> Continuum Mechanics and Kinematic Relations</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-3"><span class="prefix">2.1.1</span> Kinematic Relations</a></li><li><a href="ch-foundations.html#loc-8"><span class="prefix">2.1.2</span> Eulerian and Lagrangian Perspectives</a></li></ol></li><li><div><a href="ch-foundations.html#loc-12"><span class="prefix">2.2</span> Governing Equations</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-15"><span class="prefix">2.2.1</span> Balance of Mass</a></li><li><a href="ch-foundations.html#loc-19"><span class="prefix">2.2.2</span> Balance of Momentum</a></li><li><a href="ch-foundations.html#loc-26"><span class="prefix">2.2.3</span> Problem Formulation and Boundary Conditions</a></li></ol></li><li><div><a href="ch-foundations.html#loc-28"><span class="prefix">2.3</span> Constitutive Models</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-29"><span class="prefix">2.3.1</span> Strain Measures</a></li><li><a href="ch-foundations.html#loc-32"><span class="prefix">2.3.2</span> Material Models</a></li></ol></li><li><div><a href="ch-foundations.html#loc-34"><span class="prefix">2.4</span> Spatial Discretization: The Finite Element Method</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-36"><span class="prefix">2.4.1</span> Weak Form of the Momentum Equation</a></li><li><a href="ch-foundations.html#loc-42"><span class="prefix">2.4.2</span> Discretizing the Weak Form</a></li><li><a href="ch-foundations.html#loc-48"><span class="prefix">2.4.3</span> Assembling the Global System with FEM</a></li><li><a href="ch-foundations.html#loc-51"><span class="prefix">2.4.4</span> Stiffness Matrix</a></li><li><a href="ch-foundations.html#loc-54"><span class="prefix">2.4.5</span> Efficient Evaluation of Element Hessians</a></li></ol></li><li><a href="ch-foundations.html#loc-62"><span class="prefix">2.5</span> Temporal Discretization: Backward Euler</a></li><li><div><a href="ch-foundations.html#loc-67"><span class="prefix">2.6</span> Energy-Based Modeling</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-69"><span class="prefix">2.6.1</span> Incremental Potential of Backward Euler</a></li><li><a href="ch-foundations.html#loc-72"><span class="prefix">2.6.2</span> Solving the Minimization Problem</a></li></ol></li><li><a href="ch-foundations.html#loc-74"><span class="prefix">2.7</span> Summary</a></li></ol></li><li><div><a href="ch-rotations.html#loc-1"><span class="prefix">3</span> Three-Dimensional Rotations: Representations and Averaging</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-2"><span class="prefix">3.1</span> Geometric Structure of Rotations</a></li><li><a href="ch-rotations.html#loc-3"><span class="prefix">3.2</span> Rotation Vectors</a></li><li><div><a href="ch-rotations.html#loc-5"><span class="prefix">3.3</span> The Exponential and Logarithm Maps</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-7"><span class="prefix">3.3.1</span> The SO(3) Logarithm</a></li></ol></li><li><a href="ch-rotations.html#loc-9"><span class="prefix">3.4</span> Angular Velocities</a></li><li><div><a href="ch-rotations.html#loc-13"><span class="prefix">3.5</span> Interpolation on SO(3)</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-14"><span class="prefix">3.5.1</span> Log-Matrix Blending</a></li><li><a href="ch-rotations.html#loc-15"><span class="prefix">3.5.2</span> Corotated Blending</a></li><li><a href="ch-rotations.html#loc-17"><span class="prefix">3.5.3</span> Riemannian Center of Mass</a></li></ol></li><li><div><a href="ch-rotations.html#loc-22"><span class="prefix">3.6</span> Unit Quaternions</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-25"><span class="prefix">3.6.1</span> Quaternion Exponential and Logarithm</a></li><li><a href="ch-rotations.html#loc-28"><span class="prefix">3.6.2</span> Interpolation with Quaternions</a></li></ol></li><li><div><a href="ch-rotations.html#loc-31"><span class="prefix">3.7</span> Comparing Methods for Averaging Rotations</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-33"><span class="prefix">3.7.1</span> Experiment Setup</a></li><li><a href="ch-rotations.html#loc-36"><span class="prefix">3.7.2</span> Results and Discussion</a></li><li><a href="ch-rotations.html#loc-41"><span class="prefix">3.7.3</span> Interpolation of Incremental Rotations</a></li></ol></li><li><a href="ch-rotations.html#loc-51"><span class="prefix">3.8</span> Summary</a></li></ol></li><li><div><a href="ch-higher-order.html#loc-1"><span class="prefix">4</span> Higher-Order Time Integration for Deformable Solids</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-3"><span class="prefix">4.1</span> Related Work</a></li><li><div><a href="ch-higher-order.html#loc-4"><span class="prefix">4.2</span> Runge–Kutta Methods</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-5"><span class="prefix">4.2.1</span> Dynamical Systems for Deformable Solids</a></li><li><a href="ch-higher-order.html#loc-7"><span class="prefix">4.2.2</span> Stability Concepts</a></li><li><a href="ch-higher-order.html#loc-9"><span class="prefix">4.2.3</span> Backward Euler</a></li><li><a href="ch-higher-order.html#loc-12"><span class="prefix">4.2.4</span> General Runge–Kutta Methods</a></li><li><a href="ch-higher-order.html#loc-14"><span class="prefix">4.2.5</span> Stability of Runge–Kutta Methods</a></li><li><a href="ch-higher-order.html#loc-16"><span class="prefix">4.2.6</span> Diagonally Implicit Runge–Kutta Methods</a></li><li><a href="ch-higher-order.html#loc-20"><span class="prefix">4.2.7</span> Rosenbrock Methods</a></li></ol></li><li><div><a href="ch-higher-order.html#loc-21"><span class="prefix">4.3</span> Contact Model</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-27"><span class="prefix">4.3.1</span> Scaling</a></li><li><a href="ch-higher-order.html#loc-29"><span class="prefix">4.3.2</span> Implementation Details</a></li></ol></li><li><div><a href="ch-higher-order.html#loc-30"><span class="prefix">4.4</span> Evaluation</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-33"><span class="prefix">4.4.1</span> DIRK Methods</a></li><li><a href="ch-higher-order.html#loc-37"><span class="prefix">4.4.2</span> Rosenbrock Methods</a></li><li><a href="ch-higher-order.html#loc-38"><span class="prefix">4.4.3</span> Energy Conservation of a Double-Clamped Beam</a></li><li><a href="ch-higher-order.html#loc-44"><span class="prefix">4.4.4</span> Qualitative Experiments Without Contacts</a></li><li><a href="ch-higher-order.html#loc-48"><span class="prefix">4.4.5</span> Evaluation of the Contact Model</a></li><li><a href="ch-higher-order.html#loc-50"><span class="prefix">4.4.6</span> Complex Scenes</a></li></ol></li><li><a href="ch-higher-order.html#loc-52"><span class="prefix">4.5</span> Discussion</a></li></ol></li><li><div><a href="ch-micropolar.html#loc-1"><span class="prefix">5</span> Micropolar Elasticity in Physically-Based Animation</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-3"><span class="prefix">5.1</span> Related Work</a></li><li><div><a href="ch-micropolar.html#loc-4"><span class="prefix">5.2</span> A Micropolar Material Model</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-5"><span class="prefix">5.2.1</span> Micropolar Continua</a></li><li><a href="ch-micropolar.html#loc-7"><span class="prefix">5.2.2</span> Kinematic Relations</a></li><li><a href="ch-micropolar.html#loc-10"><span class="prefix">5.2.3</span> Equations of Motion</a></li><li><a href="ch-micropolar.html#loc-15"><span class="prefix">5.2.4</span> Constitutive Laws</a></li></ol></li><li><div><a href="ch-micropolar.html#loc-23"><span class="prefix">5.3</span> Discretization</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-24"><span class="prefix">5.3.1</span> Incremental Potential Formulation</a></li><li><a href="ch-micropolar.html#loc-26"><span class="prefix">5.3.2</span> FEM Discretization</a></li></ol></li><li><div><a href="ch-micropolar.html#loc-36"><span class="prefix">5.4</span> Results</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-40"><span class="prefix">5.4.1</span> Validation of our Discretization</a></li><li><a href="ch-micropolar.html#loc-43"><span class="prefix">5.4.2</span> Bending and Torsion Stiffness</a></li><li><a href="ch-micropolar.html#loc-46"><span class="prefix">5.4.3</span> Rest Curvature Experiments</a></li><li><a href="ch-micropolar.html#loc-49"><span class="prefix">5.4.4</span> Two-Dimensional Planar Shell Model</a></li></ol></li><li><a href="ch-micropolar.html#loc-51"><span class="prefix">5.5</span> Discussion</a></li></ol></li><li><div><a href="ch-micropolar-shells.html#loc-1"><span class="prefix">6</span> Curved Three-Director Cosserat Shells with Strong Coupling</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-5"><span class="prefix">6.1</span> Related Work</a></li><li><div><a href="ch-micropolar-shells.html#loc-7"><span class="prefix">6.2</span> Cosserat Shells: Kinematics &amp; Constitutive Model</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-8"><span class="prefix">6.2.1</span> Kinematic Relations</a></li><li><a href="ch-micropolar-shells.html#loc-11"><span class="prefix">6.2.2</span> Constitutive Model</a></li></ol></li><li><div><a href="ch-micropolar-shells.html#loc-15"><span class="prefix">6.3</span> Problem Formulation and Discretization</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-16"><span class="prefix">6.3.1</span> Incremental Potential Formulation</a></li><li><a href="ch-micropolar-shells.html#loc-18"><span class="prefix">6.3.2</span> Finite Element Discretization</a></li></ol></li><li><div><a href="ch-micropolar-shells.html#loc-23"><span class="prefix">6.4</span> Evaluation</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-28"><span class="prefix">6.4.1</span> Validation: Discretization and Locking</a></li><li><a href="ch-micropolar-shells.html#loc-30"><span class="prefix">6.4.2</span> Consistency with Other Models</a></li><li><a href="ch-micropolar-shells.html#loc-34"><span class="prefix">6.4.3</span> Controlled Deformation</a></li><li><a href="ch-micropolar-shells.html#loc-39"><span class="prefix">6.4.4</span> Dynamic Effects</a></li></ol></li><li><a href="ch-micropolar-shells.html#loc-42"><span class="prefix">6.5</span> Discussion</a></li></ol></li><li><div><a href="ch-conclusion.html#loc-1"><span class="prefix">7</span> Concluding Remarks</a></div><ol style="list-style-type: none"><li><a href="ch-conclusion.html#loc-2"><span class="prefix">7.1</span> Conclusion</a></li><li><a href="ch-conclusion.html#loc-3"><span class="prefix">7.2</span> Outlook</a></li></ol></li><li><div><a href="ap-higher-order.html#loc-1"><span class="prefix">A1</span> Appendix: Higher-Order Time Integration for Deformable Solids</a></div><ol style="list-style-type: none"><li><div><a href="ap-higher-order.html#loc-2"><span class="prefix">A1.1</span> Coefficients of DIRK Methods</a></div><ol style="list-style-type: none"><li><a href="ap-higher-order.html#loc-3"><span class="prefix">A1.1.1</span> SDIRK2 and SDIRK3</a></li><li><a href="ap-higher-order.html#loc-4"><span class="prefix">A1.1.2</span> The TR-BDF2 EDIRK Family</a></li><li><a href="ap-higher-order.html#loc-5"><span class="prefix">A1.1.3</span> SDIRK-NCS23 and SDIRK-NC34</a></li><li><a href="ap-higher-order.html#loc-6"><span class="prefix">A1.1.4</span> SDIRK(3,3,4,5) and SDIRK(4,3,4,7)</a></li><li><a href="ap-higher-order.html#loc-7"><span class="prefix">A1.1.5</span> LDDDIRK22 and LDDDIRK44</a></li><li><a href="ap-higher-order.html#loc-8"><span class="prefix">A1.1.6</span> SDIRK4 and ESDIRK4(3)5L[2]SA</a></li></ol></li><li><div><a href="ap-higher-order.html#loc-9"><span class="prefix">A1.2</span> Coefficients of Rosenbrock Methods</a></div><ol style="list-style-type: none"><li><a href="ap-higher-order.html#loc-10"><span class="prefix">A1.2.1</span> ROS3PL</a></li><li><a href="ap-higher-order.html#loc-11"><span class="prefix">A1.2.2</span> ROS3PRL2</a></li></ol></li><li><a href="ap-higher-order.html#loc-12"><span class="prefix">A1.3</span> Additional Results for the Double-Clamped Beam</a></li></ol></li><li><div><a href="ap-micropolar-shells.html#loc-1"><span class="prefix">A2</span> Appendix: Curved Three-Director Cosserat Shells with Strong Coupling</a></div><ol style="list-style-type: none"><li><a href="ap-micropolar-shells.html#loc-2"><span class="prefix">A2.1</span> Full Cosserat Model for Curved Shells</a></li><li><a href="ap-micropolar-shells.html#loc-3"><span class="prefix">A2.2</span> Surface Curvature</a></li><li><a href="ap-micropolar-shells.html#loc-4"><span class="prefix">A2.3</span> Element Basis Functions and Quadrature</a></li><li><a href="ap-micropolar-shells.html#loc-5"><span class="prefix">A2.4</span> Timings</a></li></ol></li><li><a href="bibliography.html#loc-1">Bibliography</a></li></ol></nav></aside><div class="sidebar-backdrop" onclick="toggleSidebar(false)"></div><div class="site-header home"><button class="icon-button sidebar-toggle" type="button" onclick="toggleSidebar()" title="Show or hide the table of contents" aria-label="Show or hide the table of contents"></button><button class="icon-button theme-toggle" type="button" onclick="toggleTheme()" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button></div><main class="page-front"><header class="title-block"><h1 class="thesis-title">Beyond First-Order Approximations<br>in Physical Simulations for Visual Computing</h1><p class="thesis-author"><span class="thesis-kind">Doctoral dissertation by</span> Fabian Löschner</p><p class="thesis-pdf"><a href="https://publications.rwth-aachen.de/record/1046683/files/1046683.pdf">Download the PDF (official version)</a></p></header><div class="official-version">This online version was generated from the same sources as the dissertation and adapted for reading in a browser. The official version of the dissertation is the PDF published on the <a href="https://publications.rwth-aachen.de/record/1046683">publication server of RWTH Aachen University</a>.</div><div class="hero-image"><img src="assets/web/hero.webp" alt="Two lotus flowers simulated as thin elastic shells" width="1280" height="891"></div><h2>Abstract</h2><p>Physically-based animation has become an indispensable tool in computer graphics, enabling the creation of realistic virtual worlds for applications such as visual effects, virtual prototyping, and training simulations. However, the field has largely converged toward a standard set of first-order methods and models that prioritize stability at the cost of simulation fidelity. Backward Euler time integration, for instance, introduces excessive numerical damping that suppresses dynamic detail, while classical elasticity models that depend only on the deformation gradient lack the expressiveness to control behaviors such as intrinsic bending and twisting.</p><p>This thesis explores approaches that move beyond first-order approximations in both time integration and the underlying continuum model. First, it investigates established higher-order time integration schemes from numerical analysis, specifically Diagonally Implicit Runge–Kutta (DIRK) and Rosenbrock methods, as alternatives to Backward Euler, and systematically evaluates them against the requirements of physically-based animation. The evaluation shows that several of these methods substantially reduce numerical dissipation at practical time step sizes, preserving high-frequency motion and energy while remaining stable in challenging scenarios. In addition, a predictor-corrector contact model is developed that can be combined with any of these integrators, remains stable for stiff materials, and corrects only bodies in or near contact, leaving the higher-order prediction of all other bodies intact.</p><p>Second, the classical continuum description of deformable solids, which accounts only for translations, is extended with rotational degrees of freedom through micropolar (Cosserat) elasticity. This allows explicit control of bending and torsion in volumetric solids, enabling material behaviors that are difficult to achieve with classical hyperelastic models. The same concept is then carried over to thin structures via curved three-director Cosserat shells, which naturally handle transverse shear and drilling rotations and offer a compelling alternative to Kirchhoff–Love shells. Cosserat shell models are well established in mechanics, primarily for static analysis; this thesis evaluates them in the dynamic, contact-rich setting of graphics applications. To this end, both micropolar models are formulated as incremental potentials, which makes them compatible with barrier-based contact handling and enables robust, strong coupling with other objects and physical models.</p><p>By moving beyond standard first-order methods, this work contributes to physics simulation tools with improved visual quality and artistic control.</p><h2>Citation</h2><div class="citation"><button class="copy-button" type="button" title="Copy" aria-label="Copy citation" onclick="copyCitation(this)"></button><pre><code>@phdthesis{Loeschner2026,
+  author  = {L{\"o}schner, Fabian},
+  title   = {Beyond First-Order Approximations in Physical Simulations for Visual Computing},
+  school  = {RWTH Aachen University},
+  address = {Aachen},
+  year    = {2026},
+  doi     = {10.18154/RWTH-2026-10610},
+  url     = {https://publications.rwth-aachen.de/record/1046683},
+}</code></pre></div><h2>Contents</h2><div class="toc"><nav role="doc-toc"><ol style="list-style-type: none"><li><a href="notation.html#loc-1">Notation</a></li><li><div><a href="ch-intro.html#loc-1"><span class="prefix">1</span> Introduction</a></div><ol style="list-style-type: none"><li><a href="ch-intro.html#loc-4"><span class="prefix">1.1</span> Contributions</a></li><li><a href="ch-intro.html#loc-5"><span class="prefix">1.2</span> List of Publications</a></li><li><a href="ch-intro.html#loc-8"><span class="prefix">1.3</span> Outline</a></li></ol></li><li><div><a href="ch-foundations.html#loc-1"><span class="prefix">2</span> Foundations of Elastodynamic Simulation for Computer Animation</a></div><ol style="list-style-type: none"><li><a href="ch-foundations.html#loc-2"><span class="prefix">2.1</span> Continuum Mechanics and Kinematic Relations</a></li><li><a href="ch-foundations.html#loc-12"><span class="prefix">2.2</span> Governing Equations</a></li><li><a href="ch-foundations.html#loc-28"><span class="prefix">2.3</span> Constitutive Models</a></li><li><a href="ch-foundations.html#loc-34"><span class="prefix">2.4</span> Spatial Discretization: The Finite Element Method</a></li><li><a href="ch-foundations.html#loc-62"><span class="prefix">2.5</span> Temporal Discretization: Backward Euler</a></li><li><a href="ch-foundations.html#loc-67"><span class="prefix">2.6</span> Energy-Based Modeling</a></li><li><a href="ch-foundations.html#loc-74"><span class="prefix">2.7</span> Summary</a></li></ol></li><li><div><a href="ch-rotations.html#loc-1"><span class="prefix">3</span> Three-Dimensional Rotations: Representations and Averaging</a></div><ol style="list-style-type: none"><li><a href="ch-rotations.html#loc-2"><span class="prefix">3.1</span> Geometric Structure of Rotations</a></li><li><a href="ch-rotations.html#loc-3"><span class="prefix">3.2</span> Rotation Vectors</a></li><li><a href="ch-rotations.html#loc-5"><span class="prefix">3.3</span> The Exponential and Logarithm Maps</a></li><li><a href="ch-rotations.html#loc-9"><span class="prefix">3.4</span> Angular Velocities</a></li><li><a href="ch-rotations.html#loc-13"><span class="prefix">3.5</span> Interpolation on SO(3)</a></li><li><a href="ch-rotations.html#loc-22"><span class="prefix">3.6</span> Unit Quaternions</a></li><li><a href="ch-rotations.html#loc-31"><span class="prefix">3.7</span> Comparing Methods for Averaging Rotations</a></li><li><a href="ch-rotations.html#loc-51"><span class="prefix">3.8</span> Summary</a></li></ol></li><li><div><a href="ch-higher-order.html#loc-1"><span class="prefix">4</span> Higher-Order Time Integration for Deformable Solids</a></div><ol style="list-style-type: none"><li><a href="ch-higher-order.html#loc-3"><span class="prefix">4.1</span> Related Work</a></li><li><a href="ch-higher-order.html#loc-4"><span class="prefix">4.2</span> Runge–Kutta Methods</a></li><li><a href="ch-higher-order.html#loc-21"><span class="prefix">4.3</span> Contact Model</a></li><li><a href="ch-higher-order.html#loc-30"><span class="prefix">4.4</span> Evaluation</a></li><li><a href="ch-higher-order.html#loc-52"><span class="prefix">4.5</span> Discussion</a></li></ol></li><li><div><a href="ch-micropolar.html#loc-1"><span class="prefix">5</span> Micropolar Elasticity in Physically-Based Animation</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar.html#loc-3"><span class="prefix">5.1</span> Related Work</a></li><li><a href="ch-micropolar.html#loc-4"><span class="prefix">5.2</span> A Micropolar Material Model</a></li><li><a href="ch-micropolar.html#loc-23"><span class="prefix">5.3</span> Discretization</a></li><li><a href="ch-micropolar.html#loc-36"><span class="prefix">5.4</span> Results</a></li><li><a href="ch-micropolar.html#loc-51"><span class="prefix">5.5</span> Discussion</a></li></ol></li><li><div><a href="ch-micropolar-shells.html#loc-1"><span class="prefix">6</span> Curved Three-Director Cosserat Shells with Strong Coupling</a></div><ol style="list-style-type: none"><li><a href="ch-micropolar-shells.html#loc-5"><span class="prefix">6.1</span> Related Work</a></li><li><a href="ch-micropolar-shells.html#loc-7"><span class="prefix">6.2</span> Cosserat Shells: Kinematics &amp; Constitutive Model</a></li><li><a href="ch-micropolar-shells.html#loc-15"><span class="prefix">6.3</span> Problem Formulation and Discretization</a></li><li><a href="ch-micropolar-shells.html#loc-23"><span class="prefix">6.4</span> Evaluation</a></li><li><a href="ch-micropolar-shells.html#loc-42"><span class="prefix">6.5</span> Discussion</a></li></ol></li><li><div><a href="ch-conclusion.html#loc-1"><span class="prefix">7</span> Concluding Remarks</a></div><ol style="list-style-type: none"><li><a href="ch-conclusion.html#loc-2"><span class="prefix">7.1</span> Conclusion</a></li><li><a href="ch-conclusion.html#loc-3"><span class="prefix">7.2</span> Outlook</a></li></ol></li><li><div><a href="ap-higher-order.html#loc-1"><span class="prefix">A1</span> Appendix: Higher-Order Time Integration for Deformable Solids</a></div><ol style="list-style-type: none"><li><a href="ap-higher-order.html#loc-2"><span class="prefix">A1.1</span> Coefficients of DIRK Methods</a></li><li><a href="ap-higher-order.html#loc-9"><span class="prefix">A1.2</span> Coefficients of Rosenbrock Methods</a></li><li><a href="ap-higher-order.html#loc-12"><span class="prefix">A1.3</span> Additional Results for the Double-Clamped Beam</a></li></ol></li><li><div><a href="ap-micropolar-shells.html#loc-1"><span class="prefix">A2</span> Appendix: Curved Three-Director Cosserat Shells with Strong Coupling</a></div><ol style="list-style-type: none"><li><a href="ap-micropolar-shells.html#loc-2"><span class="prefix">A2.1</span> Full Cosserat Model for Curved Shells</a></li><li><a href="ap-micropolar-shells.html#loc-3"><span class="prefix">A2.2</span> Surface Curvature</a></li><li><a href="ap-micropolar-shells.html#loc-4"><span class="prefix">A2.3</span> Element Basis Functions and Quadrature</a></li><li><a href="ap-micropolar-shells.html#loc-5"><span class="prefix">A2.4</span> Timings</a></li></ol></li><li><a href="bibliography.html#loc-1">Bibliography</a></li></ol></nav></div></main><nav class="bottom-nav"><span class="prev"></span><span class="next"><a href="notation.html"><span class="nav-dir">Next</span><span class="nav-title">Notation</span></a></span></nav><footer class="site-footer"><p>© 2026 Fabian Löschner</p><div class="font-note"><p>The website uses the fonts TeX Gyre Pagella and TeX Gyre Pagella Math (<a href="assets/fonts/GUST-FONT-LICENSE.txt">GUST Font License</a>), Source Sans Pro (<a href="assets/fonts/OFL-SourceSansPro.txt">SIL Open Font License 1.1</a>) and Euler Math (<a href="assets/fonts/OFL-EulerMath.txt">SIL Open Font License 1.1</a>). All fonts are included as subsetted and renamed versions, see <a href="assets/fonts/README.txt">the font notes</a> for details and the original fonts.</p></div></footer></body></html>

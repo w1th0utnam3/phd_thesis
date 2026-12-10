@@ -1,0 +1,824 @@
+/* Stylesheet for the HTML version of the thesis (see template_web.typ). */
+
+/* Text fonts: subsetted and renamed versions of TeX Gyre Pagella and Source Sans Pro, served
+   with the website (see web/fonts/README.md for the licenses). */
+@font-face { font-family: "Thesis Serif"; src: url("fonts/ThesisSerif-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thesis Serif"; src: url("fonts/ThesisSerif-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Thesis Serif"; src: url("fonts/ThesisSerif-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thesis Serif"; src: url("fonts/ThesisSerif-BoldItalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Thesis Sans"; src: url("fonts/ThesisSans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thesis Sans"; src: url("fonts/ThesisSans-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Thesis Sans"; src: url("fonts/ThesisSans-Semibold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thesis Sans"; src: url("fonts/ThesisSans-SemiboldItalic.woff2") format("woff2"); font-weight: 600; font-style: italic; font-display: swap; }
+@font-face { font-family: "Thesis Sans"; src: url("fonts/ThesisSans-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Thesis Sans"; src: url("fonts/ThesisSans-BoldItalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+
+/* Math fonts as in the PDF (subsetted and renamed, see web/fonts/README.md): Euler Math for symbols and variables, TeX Gyre Pagella Math for digits,
+   the decimal point and upright text in math (operators like exp/det/tr, `tn` text, units).
+   In the MathML output, variables use the Unicode math alphanumeric characters (e.g. U+1D465 for
+   an italic x), while upright text uses plain Latin letters. Both fonts are therefore combined into
+   one font family via unicode-range, so that each character gets the right font and browsers use
+   the layout parameters of Euler Math (the font that covers the space character) everywhere.
+   Switching the font of individual elements (e.g. <mn>) instead can lead to inconsistent sizes and
+   positions in sub- and superscripts (observed in Firefox).
+   (The differential d of `dif` is a plain letter too and thus also uses Pagella, which is visually
+   almost identical to the upright d of Euler Math used in the PDF.) */
+@font-face {
+  font-family: "Thesis Math";
+  src: url("fonts/ThesisMath-Euler.woff2") format("woff2");
+  unicode-range: U+0000-002D, U+002F, U+003A-0040, U+005B-0060, U+007B-00BF, U+00D7, U+00F7, U+0100-10FFFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thesis Math";
+  src: url("fonts/ThesisMath-Pagella.woff2") format("woff2");
+  unicode-range: U+002E, U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-00FF;
+  font-display: swap;
+}
+
+:root {
+  --text: #1a1a1a;
+  --muted: #5f5f5f;
+  --bg: #ffffff;
+  --rule: #d4d4d4;
+  --link: #005698;
+  --ref: #6d2382;
+  --code-bg: #f4f4f4;
+  --sidebar-bg: #f7f7f8;
+  --hover-bg: rgb(0 0 0 / 0.06);
+  --scroll-shadow: rgb(0 0 0 / 0.13);
+  --scroll-shadow-end: rgb(0 0 0 / 0);
+  --bg-transparent: rgb(255 255 255 / 0);
+  --card-shadow: rgb(0 0 0 / 0.14);
+  --card-bg: #ffffff;
+  --card-bg-transparent: rgb(255 255 255 / 0);
+  --serif: "Thesis Serif", "TeX Gyre Pagella", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, serif;
+  --sans: "Thesis Sans", "Source Sans Pro", "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --math: "Thesis Math", "STIX Two Math", "Cambria Math", math;
+  --width: 46rem;
+}
+
+/* Dark theme: follows the system setting unless the reader picked a theme with the toggle
+   button in the header (stored as data-theme attribute on the root element). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --text: #e4e4e4;
+    --muted: #a8a8a8;
+    --bg: #17181a;
+    --rule: #3b3d40;
+    --link: #7cb7ea;
+    --ref: #d39be6;
+    --code-bg: #232427;
+  --sidebar-bg: #1d1e21;
+  --hover-bg: rgb(255 255 255 / 0.08);
+  --scroll-shadow: rgb(255 255 255 / 0.14);
+  --scroll-shadow-end: rgb(255 255 255 / 0);
+  --bg-transparent: rgb(23 24 26 / 0);
+  --card-shadow: rgb(0 0 0 / 0.5);
+  --card-bg: #1f2023;
+  --card-bg-transparent: rgb(31 32 35 / 0);
+    color-scheme: dark;
+  }
+  /* SVG frames and images are drawn for a white background */
+  :root:not([data-theme="light"]) .frame svg, :root:not([data-theme="light"]) figure img, :root:not([data-theme="light"]) .trimmed-image {
+    background: #ffffff;
+    border-radius: 2px;
+  }
+  /* Equations and tables rendered as SVG only contain black text, so they can be inverted */
+  :root:not([data-theme="light"]) .table-frame svg {
+    background: transparent;
+    filter: invert(0.9);
+  }
+  :root:not([data-theme="light"]) .theme-toggle::before { -webkit-mask-image: var(--icon-sun); mask-image: var(--icon-sun); }
+}
+:root[data-theme="dark"] {
+  --text: #e4e4e4;
+  --muted: #a8a8a8;
+  --bg: #17181a;
+  --rule: #3b3d40;
+  --link: #7cb7ea;
+  --ref: #d39be6;
+  --code-bg: #232427;
+  --sidebar-bg: #1d1e21;
+  --hover-bg: rgb(255 255 255 / 0.08);
+  --scroll-shadow: rgb(255 255 255 / 0.14);
+  --scroll-shadow-end: rgb(255 255 255 / 0);
+  --bg-transparent: rgb(23 24 26 / 0);
+  --card-shadow: rgb(0 0 0 / 0.5);
+  --card-bg: #1f2023;
+  --card-bg-transparent: rgb(31 32 35 / 0);
+  color-scheme: dark;
+}
+/* SVG frames and images are drawn for a white background */
+:root[data-theme="dark"] .frame svg, :root[data-theme="dark"] figure img, :root[data-theme="dark"] .trimmed-image {
+  background: #ffffff;
+  border-radius: 2px;
+}
+/* Equations and tables rendered as SVG only contain black text, so they can be inverted */
+:root[data-theme="dark"] .table-frame svg {
+  background: transparent;
+  filter: invert(0.9);
+}
+:root[data-theme="dark"] .theme-toggle::before { -webkit-mask-image: var(--icon-sun); mask-image: var(--icon-sun); }
+
+* { box-sizing: border-box; }
+
+html {
+  font-size: 18px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--serif);
+  line-height: 1.6;
+  font-kerning: normal;
+  hyphens: auto;
+}
+
+main, .site-header, .bottom-nav, body > section[role="doc-endnotes"] {
+  width: 100%;
+  max-width: var(--width);
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* Typst places footnotes at the end of the page, show them before the bottom navigation */
+body { display: flex; flex-direction: column; }
+body > nav.bottom-nav { order: 2; }
+body > .site-footer { order: 3; }
+
+main { padding-bottom: 2rem; }
+
+p { margin: 0 0 0.85em; text-align: justify; }
+
+a { color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
+a:hover { text-decoration: underline; }
+/* Internal references (equations, figures, sections, citations) */
+a[href^="#"], a[href*=".html#"] { color: var(--ref); }
+
+/* ---------------------------------------------------------------- Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--sans);
+  line-height: 1.25;
+  font-weight: 600;
+  hyphens: manual;
+}
+h2 { font-size: 2rem; margin: 2.5rem 0 1.75rem; }
+/* Sections of the start page (abstract, citation, contents): smaller than page titles, closer
+   to their content than to the previous section */
+.title-block ~ h2 { font-size: 1.6rem; margin: 2.75rem 0 0.9rem; }
+h3 {
+  font-size: 1.35rem;
+  margin: 2.25rem 0 1rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+}
+h4 { font-size: 1.12rem; margin: 1.8rem 0 0.8rem; }
+h5 { font-size: 1rem; margin: 1.5rem 0 0.6rem; }
+/* Paragraph headings are run into the following paragraph */
+/* Run-in paragraph titles (level 5 headings, rendered inline at the start of the paragraph) */
+.run-in-heading {
+  margin-right: 0.35em;
+  font-family: var(--sans);
+  font-style: italic;
+  font-weight: 700;
+  hyphens: manual;
+}
+.run-in-heading::after { content: "."; }
+
+/* Chapter headings */
+main.page-chapter > h2:first-of-type,
+main.page-appendix > h2:first-of-type {
+  margin-top: 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--text);
+}
+
+/* ------------------------------------------------------- Site navigation */
+
+.site-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "menu title theme" ". nav nav";
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding-top: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+.site-title { grid-area: title; color: var(--text); font-weight: 600; }
+.site-header.home { grid-template-areas: "menu . theme"; }
+.site-header nav.top-nav { grid-area: nav; }
+
+/* Icon buttons in the header (sidebar and light/dark mode toggles) */
+:root {
+  --icon-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E");
+  --icon-moon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'/%3E%3C/svg%3E");
+  --icon-copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E");
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E");
+  --icon-sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Cpath d='M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12h2.5M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8'/%3E%3C/svg%3E");
+}
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.icon-button:hover { border-color: var(--muted); }
+.icon-button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.icon-button::before {
+  content: "";
+  width: 1.05rem;
+  height: 1.05rem;
+  background-color: currentColor;
+  -webkit-mask: var(--icon-moon) center / contain no-repeat;
+  mask: var(--icon-moon) center / contain no-repeat;
+}
+.theme-toggle { grid-area: theme; }
+.sidebar-toggle { grid-area: menu; border-radius: 6px; }
+.sidebar-toggle::before { -webkit-mask-image: var(--icon-menu); mask-image: var(--icon-menu); }
+
+/* ---------------------------------------------------- Contents sidebar */
+
+:root { --sidebar-width: 19rem; }
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  width: var(--sidebar-width);
+  max-width: 85vw;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.1rem 0.75rem 2rem;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+:root[data-sidebar="open"] .sidebar { transform: none; visibility: visible; }
+:root.js-ready .sidebar { transition: transform 0.2s ease, visibility 0.2s; }
+:root.js-ready body { transition: padding-left 0.2s ease; }
+
+.sidebar-title {
+  margin: 0.3rem 0.5rem 0.8rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Hanging indents: the numbers of each level are aligned with the titles of the level above */
+.sidebar { --sb-gap: 0.4rem; --sb-num1: 1.2rem; --sb-num2: 1.65rem; --sb-num3: 2.1rem; }
+.sidebar ol { list-style: none; padding-left: 0; margin: 0; }
+.sidebar li { margin: 0.1rem 0; }
+.sidebar li > ol { display: none; margin: 0.15rem 0 0.4rem calc(var(--sb-num1) + var(--sb-gap)); }
+.sidebar li.current > ol, .sidebar li.current ol { display: block; }
+/* Level 3 headings (only shown for the current chapter) */
+.sidebar ol ol .prefix { min-width: var(--sb-num2); }
+.sidebar ol ol ol { margin: 0 0 0.25rem calc(var(--sb-num2) + var(--sb-gap)); }
+.sidebar ol ol ol a { padding-top: 0.2rem; padding-bottom: 0.2rem; color: var(--muted); font-size: 0.95em; }
+.sidebar ol ol ol a:hover { color: var(--text); }
+.sidebar ol ol ol .prefix { min-width: var(--sb-num3); }
+.sidebar a {
+  display: flex;
+  gap: var(--sb-gap);
+  padding: 0.3rem 0.5rem;
+  border-radius: 5px;
+  color: var(--text);
+}
+.sidebar a:hover { background: var(--hover-bg); text-decoration: none; }
+.sidebar li.current > div > a, .sidebar li.current > a, .sidebar-home.current > a { background: var(--hover-bg); font-weight: 600; }
+.sidebar-home { margin: 0.1rem 0; }
+/* Section that is currently read (see site-script in template_web.typ) */
+.sidebar li.current ol a.active, .sidebar li.current ol ol a.active {
+  color: var(--link);
+  box-shadow: inset 2px 0 0 var(--link);
+  border-radius: 0 5px 5px 0;
+}
+.sidebar li.current ol a.active .prefix { color: var(--link); }
+.sidebar .prefix { flex: none; min-width: var(--sb-num1); color: var(--muted); font-weight: 400; }
+.sidebar-backdrop { display: none; }
+
+/* Wide screens: sidebar next to the content */
+@media (min-width: 75rem) {
+  :root[data-sidebar="open"] body { padding-left: var(--sidebar-width); }
+}
+/* Narrow screens: sidebar as overlay */
+@media (max-width: 74.99rem) {
+  :root[data-sidebar="open"] .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: rgb(0 0 0 / 0.35);
+  }
+  .sidebar { box-shadow: 0 0 24px rgb(0 0 0 / 0.2); }
+}
+
+nav.top-nav, nav.bottom-nav {
+  display: flex;
+  gap: 1rem;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+nav .nav-title { display: none; }
+nav .prev a::before { content: "← "; }
+nav .next a::after { content: " →"; }
+
+nav.bottom-nav {
+  justify-content: space-between;
+  align-items: stretch;
+  padding-top: 1rem;
+  padding-bottom: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+/* Copyright note at the bottom of each page */
+.site-footer {
+  width: 100%;
+  max-width: var(--width);
+  margin: 0 auto;
+  padding: 0 1rem 2.5rem;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  text-align: center;
+}
+nav.bottom-nav .home { display: none; }
+nav.bottom-nav .prev, nav.bottom-nav .next { flex: 1; }
+nav.bottom-nav .next { text-align: right; }
+nav.bottom-nav .nav-dir { display: block; color: var(--muted); font-size: 0.8rem; }
+nav.bottom-nav .nav-title { display: block; font-size: 1rem; }
+nav.bottom-nav .prev a::before, nav.bottom-nav .next a::after { content: none; }
+
+/* ------------------------------------------------------------ Start page */
+
+.title-block {
+  margin: 2rem 0 2.25rem;
+  text-align: center;
+}
+.title-block h1 {
+  font-size: 2.1rem;
+  margin: 0 0 1.25rem;
+}
+.title-block p { text-align: center; margin: 0.4rem 0; }
+.thesis-subtitle { color: var(--muted); font-size: 0.95rem; }
+.thesis-author { font-family: var(--sans); font-size: 1.2rem; font-weight: 600; margin-top: 1.25rem !important; }
+.thesis-kind { display: block; margin-bottom: 0.15rem; color: var(--muted); font-size: 0.95rem; font-weight: 400; }
+.thesis-reviewers, .thesis-date { color: var(--muted); font-size: 0.9rem; }
+/* Cover image on the start page (transparent background, see web/make_hero_image.py) */
+.hero-image { margin: 0 auto; max-width: 36rem; }
+/* The image already has some space below the artwork (fading shadow) */
+.title-block ~ .hero-image + h2 { margin-top: 1.25rem; }
+.hero-image img { display: block; width: 100%; height: auto; }
+/* Note on the official (PDF) version of the thesis */
+.official-version {
+  margin: -0.5rem auto 2rem;
+  max-width: 34rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.official-version p { text-align: center; margin: 0; }
+.acknowledgements { font-style: italic; }
+.colophon {
+  margin: 3rem auto 0;
+  max-width: 32rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.colophon p { text-align: center; }
+/* Section links (added by the script in template_web.typ), shown on hover, on touch screens
+   always (faintly) */
+a.heading-anchor {
+  position: relative;
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 0;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+:is(h3, h4, h5, h6):hover .heading-anchor, .heading-anchor:focus-visible { opacity: 1; }
+@media (hover: none) { .heading-anchor { opacity: 0.35; } }
+a.heading-anchor:hover { color: var(--link); text-decoration: none; }
+/* Confirmation after copying (section links and the copy button of the citation) */
+.heading-anchor.copied::after, .copy-button.copied::after {
+  content: "Link copied";
+  position: absolute;
+  left: 100%;
+  margin-left: 0.5em;
+  padding: 0.1em 0.45em;
+  border-radius: 4px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+/* Citation (BibTeX entry) on the start page with a copy button in its top right corner, long
+   lines are wrapped (copied unchanged) */
+.citation { position: relative; }
+.citation pre {
+  margin: 0;
+  padding: 0.8rem 3.2rem 0.8rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.citation code { background: none; font-size: inherit; }
+.copy-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--muted);
+  cursor: pointer;
+}
+.copy-button::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background-color: currentColor;
+  -webkit-mask: var(--icon-copy) center / contain no-repeat;
+  mask: var(--icon-copy) center / contain no-repeat;
+}
+.copy-button:hover { color: var(--text); border-color: var(--muted); }
+.copy-button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.copy-button.copied { color: var(--link); }
+.copy-button.copied::before { -webkit-mask-image: var(--icon-check); mask-image: var(--icon-check); }
+.heading-anchor.copied::after { top: 50%; transform: translateY(-50%); }
+.copy-button.copied::after { content: "Copied"; left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin: 0 0.4rem 0 0; }
+
+/* Note on the web fonts in the footer of the start page */
+.font-note {
+  margin: 0.6rem auto 0;
+  max-width: 34rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.site-footer p { margin: 0; text-align: center; }
+
+.toc a { color: var(--text); }
+.toc a:hover { color: var(--link); }
+.toc ol { list-style: none; padding-left: 0; margin: 0; }
+/* Chapter titles are aligned with the section numbers below them, wrapped titles are indented */
+.toc ol ol { padding-left: 2.2rem; margin-bottom: 0.6rem; }
+.toc li > a, .toc li > div > a { display: flex; }
+.toc nav > ol > li { margin-top: 0.9rem; }
+.toc nav > ol > li > a, .toc nav > ol > li > div > a { font-family: var(--sans); font-weight: 600; }
+.toc li { margin: 0.2rem 0; }
+.toc .prefix { flex: none; width: 2.2rem; }
+.toc ol ol .prefix { width: 2.8rem; }
+
+/* ---------------------------------------------------------------- Math */
+
+math { font-family: var(--math); }
+/* Slightly more space between accents (bars, dots, hats) and their base */
+mover[accent="true" i] > mo:last-child { padding-bottom: 0.1em; }
+/* Never wrap math across lines (Safari otherwise breaks e.g. a trailing comma onto a new line) */
+math { white-space: nowrap; }
+math[display="block"] {
+  display: block math;
+  margin: 0;
+}
+/* Display equations are wrapped in a container that scrolls horizontally if the equation is wider
+   than the text column. Shadows at the edges indicate that there is more to scroll. */
+.math-scroll, .frame, .eqrect {
+  overflow-x: auto;
+  overflow-y: hidden;
+  background:
+    linear-gradient(to right, var(--bg) 40%, var(--bg-transparent)) left / 2.5em 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 40%, var(--bg-transparent)) right / 2.5em 100% no-repeat local,
+    linear-gradient(to right, var(--scroll-shadow), var(--scroll-shadow-end)) left / 0.7em 100% no-repeat scroll,
+    linear-gradient(to left, var(--scroll-shadow), var(--scroll-shadow-end)) right / 0.7em 100% no-repeat scroll;
+}
+.math-scroll { margin: 1em 0; padding: 0.15em 0; }
+
+/* Numbered equations (as in the PDF): the equation is centered on the full text width and the
+   number is placed at the right. A spacer on the left balances the number so that narrow equations
+   stay centered. For wide equations, the spacer shrinks first, so that they can use the full
+   width up to the number before they have to scroll. */
+.equation {
+  display: flex;
+  align-items: center;
+  margin: 1em 0;
+}
+.equation::before { content: ""; flex: 0 1000 2.9em; }
+.equation > .math-scroll, .equation > .eqrect { flex: 0 1 auto; min-width: 0; margin: 0 auto; }
+.equation > :not(.math-scroll):not(.eqrect) {
+  flex: none;
+  margin: 0;
+  padding-left: 0.5em;
+  text-align: right;
+}
+.eqrect > .math-scroll { margin: 0; padding: 0; background: none; overflow: visible; }
+.eqrect math[display="block"] { line-height: normal; }
+/* Boxed equations: the box is centered and only as wide as the equation */
+.eqrect { width: max-content; max-width: 100%; }
+.equation-number { white-space: nowrap; }
+
+/* Multi-line equations with per-line numbers (see web-equate in commands.typ): a grid with a
+   balancing spacer, the aligned columns of the equation (alternately right- and left-aligned, as
+   in Typst) and the numbers at the right. */
+.eqgrid {
+  display: grid;
+  align-items: baseline;
+  row-gap: 0.55em;
+}
+.eqgrid-scroll { margin: 1.2em 0; }
+.eqg-r { text-align: right; }
+.eqg-l { text-align: left; }
+.eqg-bal { width: 3.5em; }
+/* Display style for the whole line (Typst sets it on the children, which Firefox ignores for
+   some elements, e.g. integrals with limits) */
+.eqg-cell > math { display: inline math; math-style: normal; }
+.eqg-num { text-align: right; padding-left: 0.5em; white-space: nowrap; }
+.eqg-text { grid-column: 1 / -1; margin: 0.4em 0; }
+.eqg-text > p:last-child { margin-bottom: 0; }
+
+/* Content rendered as SVG by Typst (CeTZ drawings, Butcher tableaus) */
+.frame { margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
+.frame svg { max-width: 100%; height: auto; margin: 0 auto; }
+
+.eqrect {
+  border: 1px solid var(--text);
+  border-radius: 0.9em;
+  padding: 1.2em 1.4em;
+  margin: 1em auto;
+}
+
+/* -------------------------------------------------------------- Figures */
+
+figure { margin: 2rem 0; }
+figure img, figure svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+figure > img, figure > svg { margin-bottom: 0.5rem; }
+figcaption {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  font-style: italic;
+  margin-top: 0.6rem;
+  text-align: left;
+}
+.figure-label, .subfigure-number {
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 600;
+}
+.figure-table figcaption { margin: 0 0 0.6rem; }
+
+figure.subfigure { margin: 0; }
+figure.subfigure figcaption { text-align: center; font-size: 0.85rem; margin-top: 0.3rem; }
+
+.grid { display: grid; gap: 0.5rem; align-items: start; justify-content: center; }
+.grid-cell { min-width: 0; }
+.box { max-width: 100%; margin-left: auto; margin-right: auto; }
+.box-crop img { display: block; }
+/* Images sized relative to the text (see the image show rule in template_web.typ) */
+.sized-image { max-width: 100%; margin-left: auto; margin-right: auto; }
+.sized-image > img { display: block; width: 100% !important; height: auto !important; }
+.align-center { text-align: center; }
+.align-center > img, .align-center > svg { margin-left: auto; margin-right: auto; }
+.align-center > table, .align-center > figure { margin-left: auto; margin-right: auto; }
+.align-right { text-align: right; }
+
+.unmarked-note {
+  margin: 0 0 1.5rem;
+  padding: 0.5rem 0.9rem;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.unmarked-note p { margin: 0; text-align: left; }
+
+/* Trimmed images (see trimmed-image in commands.typ). The container has the aspect ratio of the
+   trimmed image; how it is scaled follows the `expand` argument as in the PDF. */
+.trimmed-image { overflow: hidden; width: 100%; margin-left: auto; margin-right: auto; }
+.fixed-height > *, .fixed-height > .align-center > * { height: 100%; }
+.fixed-height > .align-center { height: 100%; }
+.fixed-height .trimmed-image.expand-height { width: auto; height: 100%; }
+.fixed-height .trimmed-image.expand-auto { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.fixed-height .trimmed-image.expand-width { height: auto; }
+.trimmed-image img { display: block; max-width: none; margin: 0; }
+
+.chapter-teaser {
+  width: var(--teaser-width, 45%);
+  margin: 0 0 1.5rem auto;
+  font-size: 0.9rem;
+}
+
+.rotate-ccw { writing-mode: vertical-rl; transform: rotate(180deg); }
+.rotate-cw { writing-mode: vertical-rl; }
+
+/* --------------------------------------------------------------- Tables */
+
+figure table { margin: 0 auto; }
+table {
+  border-collapse: collapse;
+  border-top: 1.5px solid var(--text);
+  border-bottom: 1.5px solid var(--text);
+  font-size: 0.9rem;
+  max-width: 100%;
+}
+.figure-table { overflow-x: auto; }
+thead tr:last-child th, thead tr:last-child td { border-bottom: 1px solid var(--text); }
+td, th { padding: 0.25rem 0.6rem; vertical-align: top; }
+
+/* ---------------------------------------------------- Lists and footnotes */
+
+ul, ol { padding-left: 1.75em; }
+li { margin: 0.25em 0; }
+
+sup { line-height: 0; }
+
+/* Footnote cards (see footnote-script in template_web.typ) */
+sup[role="doc-noteref"] a {
+  /* Larger click/tap area without changing the layout */
+  padding: 0.35em 0.25em;
+  margin: -0.35em -0.25em;
+  border-radius: 3px;
+  -webkit-tap-highlight-color: transparent;
+}
+sup[role="doc-noteref"] a.fn-active { background: var(--hover-bg); }
+.fn-card {
+  /* Scroll shadows of equations in cards cover the card background */
+  --bg: var(--card-bg);
+  --bg-transparent: var(--card-bg-transparent);
+  position: absolute;
+  z-index: 12;
+  background: var(--card-bg);
+  color: var(--text);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px var(--card-shadow);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  hyphens: manual;
+  animation: fn-in 0.12s ease-out;
+}
+.fn-body {
+  max-height: min(22rem, 50vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1rem;
+}
+.fn-body p { margin: 0 0 0.5em; text-align: left; }
+.fn-body > :last-child { margin-bottom: 0; }
+.fn-more {
+  margin: 0.6em 0 0 !important;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+}
+a[role="doc-biblioref"].fn-active { background: var(--hover-bg); border-radius: 3px; }
+/* Links to a chapter (sidebar, table of contents, references) open its page at the top, with the
+   header: the scroll margin of the chapter heading reaches beyond the start of the page */
+main > h2[id]:first-child { scroll-margin-top: 100vh; }
+/* Bibliography entry that was jumped to */
+[role="doc-bibliography"] li { scroll-margin-top: 30vh; }
+[role="doc-bibliography"] li:target {
+  background: var(--hover-bg);
+  border-radius: 4px;
+  box-shadow: 0 0 0 0.45em var(--hover-bg);
+}
+.fn-num {
+  margin-right: 0.45em;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-weight: 600;
+}
+.fn-arrow {
+  position: absolute;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--card-bg);
+  border-left: 1px solid var(--rule);
+  border-top: 1px solid var(--rule);
+  transform: rotate(45deg);
+}
+.fn-card.above .fn-arrow { top: auto; bottom: -7px; transform: rotate(225deg); }
+/* Previews of equations, figures and tables */
+.ref-card { font-size: 0.95rem; }
+.ref-card .fn-body { max-height: min(30rem, 70vh); }
+.ref-card .fn-body > figure, .ref-card .fn-body > .equation, .ref-card .fn-body > .math-scroll { margin: 0; }
+.ref-card figcaption { font-size: 0.85rem; }
+.ref-card .ref-target {
+  padding: 0.05em 0.3em;
+  margin-right: -0.3em;
+  border-radius: 4px;
+  background: var(--hover-bg);
+  font-weight: 600;
+}
+.fn-loading { color: var(--muted); font-family: var(--sans); }
+@keyframes fn-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fn-card { animation: none; } }
+
+body > section[role="doc-endnotes"] {
+  margin-bottom: 2rem;
+  font-size: 0.85rem;
+}
+section[role="doc-endnotes"] > ol {
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+}
+section[role="doc-endnotes"] li { margin: 0.4rem 0; text-align: justify; }
+section[role="doc-endnotes"] li p { margin: 0 0 0.4em; }
+section[role="doc-endnotes"] sup { margin-right: 0.3em; }
+section[role="doc-endnotes"] ol { padding-left: 1.5em; }
+
+/* --------------------------------------------------------- Bibliography */
+
+[role="doc-bibliography"] { font-size: 0.9rem; }
+[role="doc-bibliography"] a, .hanging-indent a { overflow-wrap: anywhere; }
+[role="doc-bibliography"] li, [role="doc-bibliography"] > div { margin-bottom: 0.6rem; }
+
+code, pre { background: var(--code-bg); border-radius: 3px; font-size: 0.9em; }
+
+@media (max-width: 640px) {
+  html { font-size: 16px; }
+  sup[role="doc-noteref"] a { padding: 0.6em 0.45em; margin: -0.6em -0.45em; }
+  /* Numbered equations: no space reserved on the left, so that equations get the full width
+     next to the number. Equations are set slightly smaller and scroll if still too wide. */
+  .equation::before { flex-basis: 0; }
+  .equation-number { font-size: 0.9em; }
+  .math-scroll > math, .eqrect math { font-size: 0.92em; }
+  /* Multi-line equations are often wider: set them a bit smaller */
+  .eqg-cell > math { font-size: 0.84em; }
+  .eqg-bal { width: 0; }
+  .ref-card .fn-body { padding: 0.65rem 0.7rem; }
+  /* Equations in previews are slightly smaller than in the text (the card is narrower) */
+  .ref-card .fn-body > .equation, .ref-card .fn-body > .eqgrid-scroll { font-size: 0.88em; }
+  .eqrect, .eqrect.big { padding: 0.8em 0.9em !important; }
+  p, section[role="doc-endnotes"] li { text-align: left; }
+  .chapter-teaser { width: 100%; }
+  .grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .grid .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* ---------------------------------------------------------------- Print */
+
+@page { margin: 2cm 2.2cm; }
+
+@media print {
+  /* Always print in the light theme (higher specificity than the dark theme rules) */
+  :root:not(#print) {
+    --text: #000000;
+    --muted: #444444;
+    --bg: #ffffff;
+    --rule: #bbbbbb;
+    --link: #005698;
+    --ref: #6d2382;
+    --code-bg: #f4f4f4;
+    --hover-bg: transparent;
+    color-scheme: light;
+  }
+  html { font-size: 11pt; }
+  body { display: block; padding-left: 0 !important; background: none; }
+
+  /* Navigation and interactive elements (the fixed sidebar would repeat on every page) */
+  .sidebar, .sidebar-backdrop, .site-header, nav.bottom-nav, .icon-button, .fn-card, .cite-entries,
+  .heading-anchor, .copy-button {
+    display: none !important;
+  }
+  main, body > section[role="doc-endnotes"] { max-width: none; padding: 0; }
+
+  /* No scrolling or scroll shadows, no dark mode adjustments of images */
+  .math-scroll, .frame, .eqrect { overflow: visible !important; background: none !important; }
+  .frame svg, figure img, .trimmed-image { background: none !important; }
+  .table-frame svg { filter: none !important; }
+  sup[role="doc-noteref"] a { padding: 0; margin: 0; }
+
+  /* Page breaks */
+  figure, .equation, .eqrect, .frame, table, .unmarked-note { break-inside: avoid; }
+  h2, h3, h4, h5, h6, .run-in-heading { break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  main.page-chapter > h2:first-of-type, main.page-appendix > h2:first-of-type { margin-top: 0; }
+}
